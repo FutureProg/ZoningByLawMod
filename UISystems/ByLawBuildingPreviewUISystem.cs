@@ -1,21 +1,17 @@
 using System.Collections.Generic;
-using Colossal.Entities;
 using Game.Prefabs;
 using Game.UI;
 using Game.UI.InGame;
-using Trejak.ZoningByLaw.BuildingBlocks;
 using Trejak.ZoningByLaw.Prefab;
 using Trejak.ZoningByLaw.Systems;
-using Unity.Collections;
 using Unity.Entities;
-using ZoningByLaw.BuildingBlocks;
 
 namespace Trejak.ZoningByLaw.UISystems
 {
     /// <summary>
-    /// Builds the list of building prefabs that the currently selected bylaw allows, for the
-    /// building preview popup. The list is only built while the popup is open, and is rebuilt
-    /// whenever the selected bylaw changes.
+    /// Shows the building prefabs that the currently selected bylaw allows in the building preview
+    /// popup. The matches come from <see cref="CountElligiblePropertiesSystem"/>; this system only turns
+    /// them into UI rows while the popup is open.
     /// </summary>
     public partial class ByLawBuildingPreviewUISystem : ExtendedUISystemBase
     {
@@ -39,7 +35,8 @@ namespace Trejak.ZoningByLaw.UISystems
         private PrefabSystem _prefabSystem;
         private PrefabUISystem _prefabUISystem;
         private IndexBuildingsSystem _indexBuildingsSystem;
-        private EntityQuery _buildingsQuery;
+        private CountElligiblePropertiesSystem _countSystem;
+        private readonly List<Entity> _matches = new List<Entity>();
 
         private ValueBindingHelper<bool> _isOpen;
         private ValueBindingHelper<BuildingPreviewItem[]> _buildings;
@@ -53,15 +50,10 @@ namespace Trejak.ZoningByLaw.UISystems
             _prefabSystem = World.GetOrCreateSystemManaged<PrefabSystem>();
             _prefabUISystem = World.GetOrCreateSystemManaged<PrefabUISystem>();
             _indexBuildingsSystem = World.GetOrCreateSystemManaged<IndexBuildingsSystem>();
-            // Every edit to a bylaw's constraints re-queues its eligible count, so that's our change signal too.
-            World.GetOrCreateSystemManaged<CountElligiblePropertiesSystem>().onByLawQueued += OnByLawChanged;
-
-            _buildingsQuery = GetEntityQuery(
-                ComponentType.ReadOnly<BuildingData>(),
-                ComponentType.ReadOnly<SpawnableBuildingData>(),
-                ComponentType.ReadOnly<BuildingSpawnGroupData>(),
-                ComponentType.ReadOnly<PrefabData>()
-            );
+            // The eligible count job also records which buildings matched, so the list comes from there.
+            // Every edit to a bylaw's constraints re-queues that job, which is our change signal too.
+            _countSystem = World.GetOrCreateSystemManaged<CountElligiblePropertiesSystem>();
+            _countSystem.onByLawQueued += OnByLawChanged;
 
             _isOpen = CreateBinding("IsBuildingPreviewOpen", false);
             _buildings = CreateBinding("BuildingPreviewList", new BuildingPreviewItem[0]);
@@ -107,7 +99,8 @@ namespace Trejak.ZoningByLaw.UISystems
         protected override void OnUpdate()
         {
             base.OnUpdate();
-            if (!_dirty || !_isOpen.Value)
+            // Wait for queued bylaws to be evaluated so we never show stale results.
+            if (!_dirty || !_isOpen.Value || _countSystem.hasPendingUpdates)
             {
                 return;
             }
@@ -117,73 +110,23 @@ namespace Trejak.ZoningByLaw.UISystems
 
         private BuildingPreviewItem[] BuildList()
         {
-            if (_byLaw == Entity.Null ||
-                !EntityManager.TryGetComponent<ByLawZoneData>(_byLaw, out var byLawData) ||
-                byLawData.deleted ||
-                !EntityManager.HasBuffer<ByLawBlockReference>(_byLaw))
+            if (_byLaw == Entity.Null)
             {
                 return new BuildingPreviewItem[0];
             }
-
-            // Gather the bylaw's constraints up front so the per-building loop is just evaluation.
-            var items = new List<ByLawItem>();
-            foreach (var blockRef in EntityManager.GetBuffer<ByLawBlockReference>(_byLaw, true))
+            _countSystem.GetEligibleBuildings(_byLaw, _matches);
+            var results = new BuildingPreviewItem[_matches.Count];
+            for (int i = 0; i < _matches.Count; i++)
             {
-                if (!EntityManager.HasBuffer<ByLawItem>(blockRef.block))
-                {
-                    continue;
-                }
-                foreach (var item in EntityManager.GetBuffer<ByLawItem>(blockRef.block, true))
-                {
-                    items.Add(item);
-                }
+                results[i] = ToPreviewItem(_matches[i]);
             }
-
-            EntityManager.CompleteDependencyBeforeRO<ObjectData>();
-            var evalParams = new BuildingBlockSystem.EvaluationParams()
-            {
-                objectdataLookup = GetComponentLookup<ObjectData>(true),
-                pollutionsThresholds = new()
-                {
-                    air = IndexBuildingsSystem.airThresholds,
-                    ground = IndexBuildingsSystem.groundThresholds,
-                    noise = IndexBuildingsSystem.noiseThresholds
-                }
-            };
-
-            var results = new List<BuildingPreviewItem>();
-            using var buildings = _buildingsQuery.ToEntityArray(Allocator.Temp);
-            foreach (var building in buildings)
-            {
-                var prefabData = EntityManager.GetComponentData<PrefabData>(building);
-                if (!_indexBuildingsSystem.TryGetProperties(prefabData, out var properties))
-                {
-                    continue;
-                }
-                var buildingData = EntityManager.GetComponentData<BuildingData>(building);
-                EntityManager.TryGetComponent<BuildingPropertyData>(building, out var propertyData);
-
-                bool complies = true;
-                foreach (var item in items)
-                {
-                    if (!BuildingBlockSystem.Evaluate(building, buildingData, propertyData, properties, item, evalParams))
-                    {
-                        complies = false;
-                        break;
-                    }
-                }
-                if (!complies)
-                {
-                    continue;
-                }
-
-                results.Add(ToPreviewItem(building, buildingData, properties));
-            }
-            return results.ToArray();
+            return results;
         }
 
-        private BuildingPreviewItem ToPreviewItem(Entity building, BuildingData buildingData, BuildingByLawProperties properties)
+        private BuildingPreviewItem ToPreviewItem(Entity building)
         {
+            var buildingData = EntityManager.GetComponentData<BuildingData>(building);
+            _indexBuildingsSystem.TryGetProperties(EntityManager.GetComponentData<PrefabData>(building), out var properties);
             var prefab = _prefabSystem.GetPrefab<PrefabBase>(building);
             _prefabUISystem.GetTitleAndDescription(building, out var titleId, out _);
             var spawnable = EntityManager.GetComponentData<SpawnableBuildingData>(building);
