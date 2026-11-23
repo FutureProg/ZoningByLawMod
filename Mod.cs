@@ -24,6 +24,7 @@ using Colossal.IO.AssetDatabase.Internal;
 using System.Text;
 using Colossal.UI;
 using Trejak.ZoningByLaw.Tests;
+using Trejak.ZoningByLaw.UISystems;
 using Game.UI.InGame;
 using Game.Settings;
 
@@ -67,6 +68,7 @@ namespace Trejak.ZoningByLaw
 
             updateSystem.UpdateAt<ConfigPanelUISystem>(SystemUpdatePhase.UIUpdate);
             updateSystem.UpdateAt<CountElligiblePropertiesSystem>(SystemUpdatePhase.UIUpdate);
+            updateSystem.UpdateAt<ByLawBuildingPreviewUISystem>(SystemUpdatePhase.UIUpdate);
             updateSystem.UpdateAt<ResetGameToolbarUISystem>(SystemUpdatePhase.Modification1);
             updateSystem.UpdateAt<ZoningByLawToolSystem>(SystemUpdatePhase.ToolUpdate);
             updateSystem.UpdateAfter<ByLawRenderPreviewSystem, AreaRenderSystem>(SystemUpdatePhase.Rendering);

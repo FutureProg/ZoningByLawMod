@@ -79,9 +79,13 @@ namespace Trejak.ZoningByLaw.Systems
             this.Dependency = elligiblePropertiesJob.ScheduleParallel(this.Dependency);                          
         }
 
+        /// <summary>Raised whenever a bylaw is queued for re-evaluation, i.e. its constraints may have changed.</summary>
+        public event Action<Entity> onByLawQueued;
+
         public void EnqueueUpdate(Entity byLawZoneDataEntity)
         {
             byLawQueue.Enqueue(byLawZoneDataEntity);
+            onByLawQueued?.Invoke(byLawZoneDataEntity);
         }
 
         protected override void OnStartRunning()

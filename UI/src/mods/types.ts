@@ -127,3 +127,18 @@ export interface ZoningByLawBinding {
 export type SidePanelViews =  'bylaws' | 'editor';
 
 export const BOUNDS_VALUE_DISABLED = -1;
+export interface BuildingPreviewItem {
+    entity: Entity;
+    prefabName: string;
+    titleId: string;
+    thumbnail: string;
+    lotWidth: number;
+    lotDepth: number;
+    height: number;
+    zoneName: string;
+    isResidential: boolean;
+    isCommercial: boolean;
+    isOffice: boolean;
+    isIndustry: boolean;
+    density: number;
+}

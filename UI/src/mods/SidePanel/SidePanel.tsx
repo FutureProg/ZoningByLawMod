@@ -5,7 +5,8 @@ import { SidePanelHeader } from 'mods/SidePanelHeader/SidePanelHeader';
 import { SidePanelViews } from 'mods/types';
 import { ByLawEditorView } from 'mods/ByLawEditorView/ByLawEditorView';
 import { useValue } from 'cs2/api';
-import { createNewByLaw, deleteByLaw, elligibleBuildingCount$, selectedByLaw$ } from 'mods/bindings';
+import { createNewByLaw, deleteByLaw, elligibleBuildingCount$, isBuildingPreviewOpen$, selectedByLaw$, setBuildingPreviewOpen } from 'mods/bindings';
+import { BuildingPreviewPopup } from 'mods/BuildingPreviewPopup/BuildingPreviewPopup';
 import { createPortal } from 'react-dom';
 import { Tooltip } from 'cs2/ui';
 import { useLocalization } from 'cs2/l10n';
@@ -20,6 +21,7 @@ export const SidePanel = () => {
     let [searchQuery, setSearchQuery] = useState<string | undefined>();
     let activeByLaw = useValue(selectedByLaw$);
     let elligibleBuildings = useValue(elligibleBuildingCount$);
+    let isBuildingPreviewOpen = useValue(isBuildingPreviewOpen$);
 
     let onSearchChange = (text: string) => {
         setSearchQuery(text);
@@ -72,6 +74,8 @@ export const SidePanel = () => {
                 value={elligibleBuildings} 
                 thresholds={{danger: 2, warning: 20}} 
                 iconSrc={CityIcon}
+                onClick={() => setBuildingPreviewOpen(!isBuildingPreviewOpen)}
+                active={isBuildingPreviewOpen}
                 tooltip={{
                     text: translate("ZBL.Tooltip[EligibleBuildingCount]", "The number of eligible buildings") as string,
                     direction: 'right'
@@ -91,6 +95,7 @@ export const SidePanel = () => {
             <SidePanelHeader currentView={currentView} onSearchQueryChange={onSearchChange} onViewChange={onViewChange} />
             {currentView == 'bylaws' ? <ByLawListView searchQuery={searchQuery} /> : <ByLawEditorView searchQuery={searchQuery} selectedByLaw={activeByLaw} />}
             {sideButtons}
+            {currentView == 'editor' ? createPortal(<BuildingPreviewPopup />, document.body) : null}
         </div>
     )
 }
