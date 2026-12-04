@@ -1,9 +1,7 @@
 .view {
-    position: absolute;
-    left: 405rem;
-    top: 100rem;
-    bottom: 180rem;
     width: 420rem;
+    flex-shrink: 0;
+    margin-left: 8rem;
 
     display: flex;
     flex-direction: column;

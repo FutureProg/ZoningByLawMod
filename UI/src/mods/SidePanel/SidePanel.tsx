@@ -7,7 +7,6 @@ import { ByLawEditorView } from 'mods/ByLawEditorView/ByLawEditorView';
 import { useValue } from 'cs2/api';
 import { createNewByLaw, deleteByLaw, elligibleBuildingCount$, isBuildingPreviewOpen$, selectedByLaw$, setBuildingPreviewOpen } from 'mods/bindings';
 import { BuildingPreviewPopup } from 'mods/BuildingPreviewPopup/BuildingPreviewPopup';
-import { createPortal } from 'react-dom';
 import { Tooltip } from 'cs2/ui';
 import { useLocalization } from 'cs2/l10n';
 import classNames from 'classnames';
@@ -67,7 +66,7 @@ export const SidePanel = () => {
         </>
     ) : <></>;
 
-    let sideButtons = createPortal((
+    let sideButtons = (
         <div className={styles.sideButtons}>
             {currentView == 'editor'? 
                 <CounterTile 
@@ -88,14 +87,17 @@ export const SidePanel = () => {
             </Tooltip>
             {editorButtons}
         </div>
-    ), document.body);
+    );
 
+    // Fragment so the panel, button column and preview list are laid out side by side by ModView
     return (
-        <div className={styles.view}>
-            <SidePanelHeader currentView={currentView} onSearchQueryChange={onSearchChange} onViewChange={onViewChange} />
-            {currentView == 'bylaws' ? <ByLawListView searchQuery={searchQuery} /> : <ByLawEditorView searchQuery={searchQuery} selectedByLaw={activeByLaw} />}
+        <>
+            <div className={styles.view}>
+                <SidePanelHeader currentView={currentView} onSearchQueryChange={onSearchChange} onViewChange={onViewChange} />
+                {currentView == 'bylaws' ? <ByLawListView searchQuery={searchQuery} /> : <ByLawEditorView searchQuery={searchQuery} selectedByLaw={activeByLaw} />}
+            </div>
             {sideButtons}
-            {currentView == 'editor' ? createPortal(<BuildingPreviewPopup />, document.body) : null}
-        </div>
+            {currentView == 'editor' ? <BuildingPreviewPopup /> : null}
+        </>
     )
 }

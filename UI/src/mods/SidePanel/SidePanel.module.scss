@@ -1,11 +1,9 @@
 @use '../base.scss' as _base;
 
 .view {
-    position: absolute;
+    position: relative;
     width: 330rem;
-    top: 100rem;
-    bottom: 180rem;
-    left: 10rem;
+    flex-shrink: 0;
 
     display: flex;
     flex-direction: column;
@@ -25,9 +23,10 @@
 }
 
 .sideButtons {
-    position: absolute;
-    left: 345rem;
-    top: 100rem;
+    align-self: flex-start;
+    flex-shrink: 0;
+    margin-left: 5rem;
+    pointer-events: auto;
 
     display: flex;
     flex-direction: column;
