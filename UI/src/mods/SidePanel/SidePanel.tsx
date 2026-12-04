@@ -11,6 +11,8 @@ import { Tooltip } from 'cs2/ui';
 import { useLocalization } from 'cs2/l10n';
 import classNames from 'classnames';
 import { CounterTile } from 'mods/components/CounterTile';
+import { useOneTimeTip } from 'mods/tips/useOneTimeTip';
+import { TipIds } from 'mods/tips/tipIds';
 
 import CityIcon from '../../images/city-icon.svg'
 
@@ -21,6 +23,13 @@ export const SidePanel = () => {
     let activeByLaw = useValue(selectedByLaw$);
     let elligibleBuildings = useValue(elligibleBuildingCount$);
     let isBuildingPreviewOpen = useValue(isBuildingPreviewOpen$);
+
+    let previewTip = useOneTimeTip({
+        id: TipIds.buildingPreview,
+        title: translate('ZBL.BuildingPreview[TipTitle]', 'New: preview buildings'),
+        body: translate('ZBL.BuildingPreview[TipBody]', 'Click the building count to see every building this bylaw can spawn.'),
+        fallback: translate('ZBL.Tooltip[EligibleBuildingCount]', 'Click to preview eligible buildings')
+    });
 
     let onSearchChange = (text: string) => {
         setSearchQuery(text);
@@ -73,11 +82,15 @@ export const SidePanel = () => {
                 value={elligibleBuildings} 
                 thresholds={{danger: 2, warning: 20}} 
                 iconSrc={CityIcon}
-                onClick={() => setBuildingPreviewOpen(!isBuildingPreviewOpen)}
+                onClick={() => {
+                    previewTip.markSeen();
+                    setBuildingPreviewOpen(!isBuildingPreviewOpen);
+                }}
                 active={isBuildingPreviewOpen}
                 tooltip={{
-                    text: translate("ZBL.Tooltip[EligibleBuildingCount]", "The number of eligible buildings") as string,
-                    direction: 'right'
+                    text: previewTip.tooltip,
+                    direction: 'right',
+                    forceVisible: previewTip.forceVisible
                 }} /> 
                 : null} 
             <Tooltip tooltip={translate("ZBL.Tooltip[CreateNewByLaw]", "Create A New ByLaw")} direction='right'>

@@ -37,6 +37,9 @@ namespace Trejak.ZoningByLaw
         public static ILog log = LogManager.GetLogger($"{nameof(ZoningByLaw)}.{nameof(Mod)}").SetShowsErrorsInUI(false);
         private Setting m_Setting;
 
+        /// <summary>Per-player state shared by every city, e.g. which tips have been seen.</summary>
+        public static UserState UserState { get; private set; }
+
         bool installed;
         private Harmony _Harmony;
 
@@ -59,6 +62,9 @@ namespace Trejak.ZoningByLaw
                 GameManager.instance.localizationManager.AddSource(item.LocaleId, item);
             }
 
+            UserState = new UserState(this);
+            AssetDatabase.global.LoadSettings("ZoningByLawUserState", UserState, new UserState(this));
+
             ApplyPatches();
 
             World.DefaultGameObjectInjectionWorld.GetOrCreateSystemManaged<ZoneCheckSystem>().Enabled = false;
@@ -69,6 +75,7 @@ namespace Trejak.ZoningByLaw
             updateSystem.UpdateAt<ConfigPanelUISystem>(SystemUpdatePhase.UIUpdate);
             updateSystem.UpdateAt<CountElligiblePropertiesSystem>(SystemUpdatePhase.UIUpdate);
             updateSystem.UpdateAt<ByLawBuildingPreviewUISystem>(SystemUpdatePhase.UIUpdate);
+            updateSystem.UpdateAt<TipsUISystem>(SystemUpdatePhase.UIUpdate);
             updateSystem.UpdateAt<ResetGameToolbarUISystem>(SystemUpdatePhase.Modification1);
             updateSystem.UpdateAt<ZoningByLawToolSystem>(SystemUpdatePhase.ToolUpdate);
             updateSystem.UpdateAfter<ByLawRenderPreviewSystem, AreaRenderSystem>(SystemUpdatePhase.Rendering);
