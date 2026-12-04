@@ -41,6 +41,7 @@ namespace Trejak.ZoningByLaw.UI
         private ToolSystem _toolSystem;
         private CountElligiblePropertiesSystem _elligibleBuildingsSystem;
         private IndexBuildingsSystem _indexBuildingsSystem;
+        private ByLawBuildingPreviewUISystem _buildingPreviewSystem;
 
         //private ToolbarUISystem _toolbarUISystem;
         //private RawMapBinding<Entity> _toolBarUIAssetsBinding;
@@ -102,6 +103,7 @@ namespace Trejak.ZoningByLaw.UI
             _toolSystem = this.World.GetOrCreateSystemManaged<ToolSystem>();
             _elligibleBuildingsSystem = this.World.GetOrCreateSystemManaged<CountElligiblePropertiesSystem>();
             _indexBuildingsSystem = this.World.GetOrCreateSystemManaged<IndexBuildingsSystem>();
+            _buildingPreviewSystem = this.World.GetOrCreateSystemManaged<ByLawBuildingPreviewUISystem>();
             GetBasePrefab();
 
             this.AddBinding(_selectedByLaw = new ValueBinding<Entity>(uiGroupName, "SelectedByLaw", Entity.Null));
@@ -658,6 +660,7 @@ namespace Trejak.ZoningByLaw.UI
 
             Mod.log.Info("Set active by law to " + entity.Index + ", " + entity.Version);
             _selectedByLaw.Update(entity);
+            _buildingPreviewSystem.SetByLaw(entity);
             ZoningByLawBinding data;
             if (_selectedByLaw.value == Entity.Null)
             {
@@ -831,6 +834,8 @@ namespace Trejak.ZoningByLaw.UI
             var data = EntityManager.GetComponentData<ByLawZoneData>(entity);
             data.deleted = true;
             EntityManager.SetComponentData(entity, data);
+            // A deleted bylaw matches nothing, so re-evaluating it releases its cached matches
+            _elligibleBuildingsSystem.EnqueueUpdate(entity);
             DeleteActiveByLawFromDisk();
 
             var zoneData = EntityManager.GetComponentData<ZoneData>(entity);

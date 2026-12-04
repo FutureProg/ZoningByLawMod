@@ -1,8 +1,12 @@
 .view {
+    // Only this container is placed on screen; its columns are laid out with flexbox
+    // (the game's UI engine has no CSS grid).
     position: absolute;
-    left: 0;
-    right: 0;
-    top: 0;
-    bottom: 0;
+    left: 10rem;
+    top: 100rem;
+    bottom: 180rem;
+    display: flex;
+    flex-direction: row;
+    align-items: stretch;
     pointer-events: none;
 }

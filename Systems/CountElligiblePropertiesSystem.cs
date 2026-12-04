@@ -23,6 +23,10 @@ namespace Trejak.ZoningByLaw.Systems
         private IndexBuildingsSystem _indexBuildingsSystem;
         public bool isEvaluating { get; private set; }
 
+        // bylaw entity -> each building prefab entity it allows. Filled by the same job that counts them.
+        private NativeParallelMultiHashMap<Entity, Entity> _eligibleBuildings;
+        private JobHandle _evaluationHandle;
+
         protected override void OnCreate()
         {
             base.OnCreate();
@@ -40,6 +44,7 @@ namespace Trejak.ZoningByLaw.Systems
 
             _indexBuildingsSystem = World.GetOrCreateSystemManaged<IndexBuildingsSystem>();
             byLawQueue = new NativeQueue<Entity>(Allocator.Persistent);
+            _eligibleBuildings = new NativeParallelMultiHashMap<Entity, Entity>(1024, Allocator.Persistent);
             this.RequireForUpdate(_buildingsQuery);
             this.RequireForUpdate(_bylawsQuery);
         }
@@ -51,6 +56,22 @@ namespace Trejak.ZoningByLaw.Systems
                 return;
             }
             this.isEvaluating = true;
+
+            // Drop the previous results for every bylaw being re-evaluated, then make sure the map has room for
+            // the worst case (every building matches every bylaw) since a parallel writer can't grow it.
+            _evaluationHandle.Complete();
+            var bylaws = byLawQueue.ToArray(Allocator.TempJob);
+            byLawQueue.Clear();
+            foreach (var bylaw in bylaws)
+            {
+                _eligibleBuildings.Remove(bylaw);
+            }
+            var buildingEntities = _buildingsQuery.ToEntityArray(Allocator.TempJob);
+            int requiredCapacity = _eligibleBuildings.Count() + bylaws.Length * buildingEntities.Length;
+            if (_eligibleBuildings.Capacity < requiredCapacity)
+            {
+                _eligibleBuildings.Capacity = requiredCapacity;
+            }
             var evalParams = new BuildingBlockSystem.EvaluationParams()
             {
                 objectdataLookup = SystemAPI.GetComponentLookup<ObjectData>(true),
@@ -66,22 +87,56 @@ namespace Trejak.ZoningByLaw.Systems
             {
                 evaluationParams = evalParams,
                 buildingByLawPropertiesLookup = _indexBuildingsSystem.GetPropertiesLookup(),
-                buildingEntities = _buildingsQuery.ToEntityArray(Allocator.TempJob),
+                buildingEntities = buildingEntities,
                 bylawBlockLookup = SystemAPI.GetComponentLookup<ByLawBlock>(true),
                 bylawItemBufferLookup = SystemAPI.GetBufferLookup<ByLawItem>(true),
                 prefabDataLookup = SystemAPI.GetComponentLookup<PrefabData>(true),
                 buildingDataLookup = GetComponentLookup<BuildingData>(true),
                 buildingPropertyDataLookup = GetComponentLookup<BuildingPropertyData>(true),
                 objectGeometryLookup = GetComponentLookup<ObjectGeometryData>(true),
-                bylaws = byLawQueue.ToArray(Allocator.TempJob)
+                bylaws = bylaws,
+                eligibleBuildingsWriter = _eligibleBuildings.AsParallelWriter()
             };
-            byLawQueue.Clear();
-            this.Dependency = elligiblePropertiesJob.ScheduleParallel(this.Dependency);                          
+            this.Dependency = elligiblePropertiesJob.ScheduleParallel(this.Dependency);
+            bylaws.Dispose(this.Dependency);
+            buildingEntities.Dispose(this.Dependency);
+            _evaluationHandle = this.Dependency;
         }
+
+        /// <summary>True while a bylaw is queued but its results haven't been computed yet.</summary>
+        public bool hasPendingUpdates => byLawQueue.IsCreated && byLawQueue.Count > 0;
+
+        /// <summary>Fills <paramref name="results"/> with the building prefabs the bylaw allows, as of the last evaluation.</summary>
+        public void GetEligibleBuildings(Entity bylaw, List<Entity> results)
+        {
+            results.Clear();
+            _evaluationHandle.Complete();
+            if (_eligibleBuildings.TryGetFirstValue(bylaw, out var building, out var iterator))
+            {
+                do
+                {
+                    results.Add(building);
+                } while (_eligibleBuildings.TryGetNextValue(out building, ref iterator));
+            }
+        }
+
+        protected override void OnDestroy()
+        {
+            _evaluationHandle.Complete();
+            if (_eligibleBuildings.IsCreated)
+            {
+                _eligibleBuildings.Dispose();
+            }
+            base.OnDestroy();
+        }
+
+        /// <summary>Raised whenever a bylaw is queued for re-evaluation, i.e. its constraints may have changed.</summary>
+        public event Action<Entity> onByLawQueued;
 
         public void EnqueueUpdate(Entity byLawZoneDataEntity)
         {
             byLawQueue.Enqueue(byLawZoneDataEntity);
+            onByLawQueued?.Invoke(byLawZoneDataEntity);
         }
 
         protected override void OnStartRunning()
@@ -99,8 +154,9 @@ namespace Trejak.ZoningByLaw.Systems
         [BurstCompile]
         public partial struct CountElligiblePropertiesJob : IJobEntity
         {
-            public NativeArray<Entity> bylaws;
-            public NativeArray<Entity> buildingEntities;
+            [ReadOnly] public NativeArray<Entity> bylaws;
+            [ReadOnly] public NativeArray<Entity> buildingEntities;
+            public NativeParallelMultiHashMap<Entity, Entity>.ParallelWriter eligibleBuildingsWriter;
             public BuildingByLawPropertiesLookup buildingByLawPropertiesLookup;
             public ComponentLookup<BuildingData> buildingDataLookup;
             public ComponentLookup<BuildingPropertyData> buildingPropertyDataLookup;
@@ -127,6 +183,7 @@ namespace Trejak.ZoningByLaw.Systems
                         buildingDataLookup[buildingEntity], buildingPropertyDataLookup[buildingEntity]))
                     {
                         elligibleCount += 1;
+                        eligibleBuildingsWriter.Add(entity, buildingEntity);
                     }
                 }
                 bylaw.elligibleBuildings = elligibleCount;

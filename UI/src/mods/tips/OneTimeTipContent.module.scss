@@ -1,0 +1,24 @@
+.tip {
+    display: flex;
+    flex-direction: column;
+    width: 260rem;
+    pointer-events: auto;
+}
+
+.header {
+    display: flex;
+    flex-direction: row;
+    align-items: center;
+    margin-bottom: 6rem;
+}
+
+.title {
+    flex: 1;
+    font-weight: bold;
+}
+
+.closeButton {
+    width: 24rem;
+    height: 24rem;
+    margin-left: 8rem;
+}

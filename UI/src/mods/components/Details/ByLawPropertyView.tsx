@@ -1,4 +1,5 @@
-import { Button, Dropdown, DropdownItem, DropdownToggle, FOCUS_AUTO } from 'cs2/ui';
+import { Button, Dropdown, DropdownToggle, FOCUS_AUTO } from 'cs2/ui';
+import { DropdownItem } from 'mods/components/DropdownItem';
 import styles from './ByLawPropertyView.module.scss';
 import { useEffect, useState } from 'react';
 import { ByLawConstraintType, ByLawItem, ByLawItemCategory, ByLawItemType, ByLawPropertyOperator, ByLawZoneType } from 'mods/types';
