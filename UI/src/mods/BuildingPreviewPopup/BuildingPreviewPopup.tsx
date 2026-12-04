@@ -57,7 +57,7 @@ export const BuildingPreviewPopup = () => {
                     {rows.map(b => {
                         const stats = [
                             `${b.lotWidth} × ${b.lotDepth}`,
-                            `${Math.round(b.height)} m`,
+                            b.height > 0 ? `${Math.round(b.height)} m` : null,
                             landUse(b),
                             density(b)
                         ].filter(s => !!s);

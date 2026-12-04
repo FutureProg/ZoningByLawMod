@@ -834,6 +834,8 @@ namespace Trejak.ZoningByLaw.UI
             var data = EntityManager.GetComponentData<ByLawZoneData>(entity);
             data.deleted = true;
             EntityManager.SetComponentData(entity, data);
+            // A deleted bylaw matches nothing, so re-evaluating it releases its cached matches
+            _elligibleBuildingsSystem.EnqueueUpdate(entity);
             DeleteActiveByLawFromDisk();
 
             var zoneData = EntityManager.GetComponentData<ZoneData>(entity);

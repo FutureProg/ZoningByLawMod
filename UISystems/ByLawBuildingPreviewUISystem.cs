@@ -126,7 +126,12 @@ namespace Trejak.ZoningByLaw.UISystems
         private BuildingPreviewItem ToPreviewItem(Entity building)
         {
             var buildingData = EntityManager.GetComponentData<BuildingData>(building);
-            _indexBuildingsSystem.TryGetProperties(EntityManager.GetComponentData<PrefabData>(building), out var properties);
+            bool indexed = _indexBuildingsSystem.TryGetProperties(EntityManager.GetComponentData<PrefabData>(building), out var properties);
+            // Some prefabs are never indexed, so take their height from the geometry instead
+            float height = indexed ? properties.buildingHeight
+                : EntityManager.HasComponent<ObjectGeometryData>(building)
+                    ? EntityManager.GetComponentData<ObjectGeometryData>(building).m_Size.y
+                    : 0f;
             var prefab = _prefabSystem.GetPrefab<PrefabBase>(building);
             _prefabUISystem.GetTitleAndDescription(building, out var titleId, out _);
             var spawnable = EntityManager.GetComponentData<SpawnableBuildingData>(building);
@@ -142,7 +147,7 @@ namespace Trejak.ZoningByLaw.UISystems
                 thumbnail = ImageSystem.GetThumbnail(prefab),
                 lotWidth = buildingData.m_LotSize.x,
                 lotDepth = buildingData.m_LotSize.y,
-                height = properties.buildingHeight,
+                height = height,
                 zoneName = zoneName,
                 isResidential = properties.isResidential,
                 isCommercial = properties.isCommercial,
