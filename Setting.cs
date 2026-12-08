@@ -1,8 +1,6 @@
-﻿using Colossal;
 using Colossal.IO.AssetDatabase;
 using Game.Modding;
 using Game.Settings;
-using System.Collections.Generic;
 
 namespace Trejak.ZoningByLaw
 {
@@ -13,6 +11,11 @@ namespace Trejak.ZoningByLaw
         Feet,
     }
 
+    /// <remarks>
+    /// Option labels live in Locale/*.json under the game's generated ids, e.g.
+    /// Options.OPTION[ZoningByLaw.Trejak.ZoningByLaw.Mod.Setting.ImperialDistanceUnit]. The first part is the
+    /// assembly name, so keep the keys in step if it is renamed.
+    /// </remarks>
     [FileLocation("ModsSettings/ZoningByLaw/Settings")]
     [SettingsUIGroupOrder(kUnitsGroup)]
     [SettingsUIShowGroupName(kUnitsGroup)]
@@ -45,36 +48,6 @@ namespace Trejak.ZoningByLaw
         public override void SetDefaults()
         {
             ImperialDistanceUnit = ImperialDistanceUnit.Yards;
-        }
-    }
-
-    public class LocaleEN : IDictionarySource
-    {
-        private readonly Setting m_Setting;
-        public LocaleEN(Setting setting)
-        {
-            m_Setting = setting;
-        }
-
-        public IEnumerable<KeyValuePair<string, string>> ReadEntries(IList<IDictionaryEntryError> errors, Dictionary<string, int> indexCounts)
-        {
-            return new Dictionary<string, string>
-            {
-                { m_Setting.GetSettingsLocaleID(), "Zoning ByLaw" },
-                { m_Setting.GetOptionTabLocaleID(Setting.kSection), "Main" },
-
-                { m_Setting.GetOptionGroupLocaleID(Setting.kUnitsGroup), "Units" },
-
-                { m_Setting.GetOptionLabelLocaleID(nameof(Setting.ImperialDistanceUnit)), "Imperial distance unit" },
-                { m_Setting.GetOptionDescLocaleID(nameof(Setting.ImperialDistanceUnit)), "Whether distances such as heights and setbacks are shown in yards or feet when the game's unit system is set to Imperial. Metric players always see metres. Saved by-laws are not affected." },
-
-                { m_Setting.GetEnumValueLocaleID(ImperialDistanceUnit.Yards), "Yards" },
-                { m_Setting.GetEnumValueLocaleID(ImperialDistanceUnit.Feet), "Feet" },
-            };
-        }
-
-        public void Unload()
-        {
         }
     }
 }

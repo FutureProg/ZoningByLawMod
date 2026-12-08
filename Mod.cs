@@ -68,7 +68,6 @@ namespace Trejak.ZoningByLaw
             m_Setting = new Setting(this);
             Setting = m_Setting;
             m_Setting.RegisterInOptionsUI();
-            GameManager.instance.localizationManager.AddSource("en-US", new LocaleEN(m_Setting));
             AssetDatabase.global.LoadSettings("ZoningByLawSettings", m_Setting, new Setting(this));
 
             UserState = new UserState(this);

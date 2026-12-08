@@ -50,5 +50,15 @@
     "ZBL.FlagValues[Office]": "Office",
     "ZBL.MeasurementFormat[Units]": "{VALUE} cells",
     "SubServices.NAME[ByLawZones]": "Zoning ByLaws",
-    "Assets.SUB_SERVICE_DESCRIPTION[ByLawZones]": "Custom contraint-based zones created by you, the player."
+    "Assets.SUB_SERVICE_DESCRIPTION[ByLawZones]": "Custom contraint-based zones created by you, the player.",
+    "ZBL.Unit[m]": "m",
+    "ZBL.Unit[yd]": "yd",
+    "ZBL.Unit[ft]": "ft",
+    "Options.SECTION[ZoningByLaw.Trejak.ZoningByLaw.Mod]": "Zoning ByLaw",
+    "Options.TAB[ZoningByLaw.Trejak.ZoningByLaw.Mod.Main]": "Main",
+    "Options.GROUP[ZoningByLaw.Trejak.ZoningByLaw.Mod.Units]": "Units",
+    "Options.OPTION[ZoningByLaw.Trejak.ZoningByLaw.Mod.Setting.ImperialDistanceUnit]": "Imperial distance unit",
+    "Options.OPTION_DESCRIPTION[ZoningByLaw.Trejak.ZoningByLaw.Mod.Setting.ImperialDistanceUnit]": "Whether distances such as heights and setbacks are shown in yards or feet when the game's unit system is set to Imperial. Metric players always see metres. Saved by-laws are not affected.",
+    "Options.ZoningByLaw.Trejak.ZoningByLaw.Mod.IMPERIALDISTANCEUNIT[Yards]": "Yards",
+    "Options.ZoningByLaw.Trejak.ZoningByLaw.Mod.IMPERIALDISTANCEUNIT[Feet]": "Feet"
 }

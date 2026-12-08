@@ -1,6 +1,6 @@
 import { UnitSystem, useLocalization } from "cs2/l10n";
 import { BOUNDS_VALUE_DISABLED, ByLawConstraintType, ByLawItem, ByLawItemType, ByLawZoneType, PollutionValues } from "mods/types";
-import { DistanceUnit, getDistanceUnit, getMeasurementString, isDynamicNameBasedMultiSelect, metresToUnit, roundForDisplay } from "mods/utils";
+import { DistanceUnit, getDistanceUnit, getMeasurementString, isDynamicNameBasedMultiSelect, metresToUnit, roundForDisplay, useDistanceUnitLabel } from "mods/utils";
 import { useValue } from "cs2/api";
 import { imperialDistanceUnit$ } from "mods/bindings";
 
@@ -10,6 +10,7 @@ export default (props: {className?: string, item?: ByLawItem}) => {
     let textChild = <></>;
     let {translate, unitSettings} = useLocalization();
     const imperialUnit = useValue(imperialDistanceUnit$);
+    const distanceUnitLabel = useDistanceUnitLabel(getDistanceUnit(unitSettings.unitSystem, imperialUnit));
     switch(props.item?.constraintType) {
         case ByLawConstraintType.Length:
         case ByLawConstraintType.Count: {       
@@ -27,7 +28,7 @@ export default (props: {className?: string, item?: ByLawItem}) => {
                     max: convert(value.max)
                 }
             }
-            let measurement = isDistance || isUnits? measurementSuffix : '';
+            let measurement = isUnits? measurementSuffix : (isDistance? distanceUnitLabel : '');
             let minText = value.min > BOUNDS_VALUE_DISABLED? `${isUnits? value.min/8 : value.min}${measurement}` : "";
             let maxText = value.max > BOUNDS_VALUE_DISABLED? `${isUnits? value.max/8 : value.max}${measurement}` : "";            
             let middleText = minText && maxText? " to " : "";

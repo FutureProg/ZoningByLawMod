@@ -115,9 +115,15 @@ export const metresToUnit = (metres: number, unit: DistanceUnit): number => metr
 export const unitToMetres = (value: number, unit: DistanceUnit): number => value / UNITS_PER_METRE[unit];
 
 /** Formats a distance stored in metres for the player's unit system, e.g. "6 m", "7 yd" or "18 ft". */
-export const formatDistance = (metres: number, unitSystem: UnitSystem, imperialUnit?: ImperialDistanceUnit): string => {
+export const formatDistance = (metres: number, unitSystem: UnitSystem, imperialUnit?: ImperialDistanceUnit, unitLabel?: string): string => {
     const unit = getDistanceUnit(unitSystem, imperialUnit);
-    return `${roundForDisplay(metresToUnit(metres, unit))} ${unit}`;
+    return `${roundForDisplay(metresToUnit(metres, unit))} ${unitLabel ?? unit}`;
+}
+
+/** Localized short label for a distance unit, e.g. "yd". */
+export const useDistanceUnitLabel = (unit: DistanceUnit): string => {
+    const { translate } = useLocalization();
+    return translate(`ZBL.Unit[${unit}]`, unit) ?? unit;
 }
 
 /** Distance unit for the player's unit system and mod setting, re-rendering when either changes. */
