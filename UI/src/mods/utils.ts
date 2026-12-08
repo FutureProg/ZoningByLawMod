@@ -2,6 +2,8 @@ import { Localized, LocalizedNumber, LocalizedNumber$1, UnitSystem, useLocalizat
 import { BlockType, ByLawConstraintType, ByLawItem, ByLawItemCategory, ByLawItemType, ByLawPropertyOperator, ByLawZoneComponent, ByLawZoneType, LogicOperation, ZoningByLawBinding } from "./types";
 import { Bounds1, Color, Unit } from "cs2/bindings";
 import { useCallback, useMemo } from "react";
+import { useValue } from "cs2/api";
+import { imperialDistanceUnit$ } from "./bindings";
 import hexToRgba from 'hex-to-rgba';
 
 export const GetDefaultByLawComponent = () : ByLawZoneComponent => {return {
@@ -90,20 +92,39 @@ export const useLocalizedMeasurement = (value: number) => {
     return { measurementText, valueLocalized, convertToMetric };
 }
 
-// Imperial display units. Add a "yards" option here for #31 and pick it from a mod setting.
-export type ImperialDistanceUnit = "ft";
-export const IMPERIAL_DISTANCE_UNIT: ImperialDistanceUnit = "ft";
+// Distance display units. Imperial players choose yards or feet in the mod settings.
+export type ImperialDistanceUnit = "yd" | "ft";
+export type DistanceUnit = "m" | ImperialDistanceUnit;
+export const DEFAULT_IMPERIAL_DISTANCE_UNIT: ImperialDistanceUnit = "yd";
 
-// Metres per display unit, matching the by-law editor (the game's UI multiplies by 3 for feet, not 3.28).
-const UNITS_PER_METRE: Record<"m" | ImperialDistanceUnit, number> = { m: 1, ft: 3 };
+// Display units per metre. Yards match the game's own Imperial length formatting (metres / 0.9144).
+// Feet match the by-law editor, where the game's UI multiplies by 3 rather than 3.28.
+const UNITS_PER_METRE: Record<DistanceUnit, number> = { m: 1, yd: 1 / 0.9144, ft: 3 };
 
-/** Formats a distance stored in metres for the player's unit system, e.g. "6 m" or "18 ft". */
-export const formatDistance = (metres: number, unitSystem: UnitSystem): string => {
-    const unit = unitSystem == UnitSystem.Metric ? "m" : IMPERIAL_DISTANCE_UNIT;
-    return `${Math.round(metres * UNITS_PER_METRE[unit])} ${unit}`;
+/** The unit distances are shown in for the player's unit system and chosen Imperial unit. */
+export const getDistanceUnit = (unitSystem: UnitSystem, imperialUnit: ImperialDistanceUnit = DEFAULT_IMPERIAL_DISTANCE_UNIT): DistanceUnit =>
+    unitSystem == UnitSystem.Metric ? "m" : imperialUnit;
+
+/** Converts a distance stored in metres to the display unit (not rounded). */
+export const metresToUnit = (metres: number, unit: DistanceUnit): number => metres * UNITS_PER_METRE[unit];
+
+/** Converts a distance in the display unit back to the metres that by-laws store (not rounded). */
+export const unitToMetres = (value: number, unit: DistanceUnit): number => value / UNITS_PER_METRE[unit];
+
+/** Formats a distance stored in metres for the player's unit system, e.g. "6 m", "7 yd" or "18 ft". */
+export const formatDistance = (metres: number, unitSystem: UnitSystem, imperialUnit?: ImperialDistanceUnit): string => {
+    const unit = getDistanceUnit(unitSystem, imperialUnit);
+    return `${Math.round(metresToUnit(metres, unit))} ${unit}`;
 }
 
-export const getMeasurementString = (itemType: ByLawItemType, constraintType: ByLawConstraintType, unitSystem: UnitSystem = 0) => {
+/** Distance unit for the player's unit system and mod setting, re-rendering when either changes. */
+export const useDistanceUnit = () => {
+    const { unitSettings } = useLocalization();
+    const imperialUnit = useValue(imperialDistanceUnit$);
+    return getDistanceUnit(unitSettings.unitSystem, imperialUnit);
+}
+
+export const getMeasurementString = (itemType: ByLawItemType, constraintType: ByLawConstraintType, unitSystem: UnitSystem = 0, imperialUnit: ImperialDistanceUnit = DEFAULT_IMPERIAL_DISTANCE_UNIT) => {
     switch(itemType) {        
         case ByLawItemType.LotSize:
         case ByLawItemType.LotWidth:
@@ -114,7 +135,7 @@ export const getMeasurementString = (itemType: ByLawItemType, constraintType: By
         case ByLawItemType.LeftSetback:
         case ByLawItemType.RightSetback:
         case ByLawItemType.RearSetback:     
-            return unitSystem == 0? "m" : "ft";
+            return getDistanceUnit(unitSystem, imperialUnit);
         case ByLawItemType.LandUse:                        
         case ByLawItemType.Parking:        
         case ByLawItemType.AirPollutionLevel:

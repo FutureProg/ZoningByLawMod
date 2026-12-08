@@ -2,8 +2,7 @@ import { ByLawConstraintType, ByLawItem, ByLawItemType } from "mods/types";
 import { ByLawItemBounds1Editor } from "./ByLawItemBounds1Editor";
 import { Bounds1 } from "cs2/bindings";
 import ByLawItemEnumEditor from "./ByLawItemEnumEditor";
-import { getMeasurementString, isDynamicNameBasedMultiSelect } from "mods/utils";
-import { useLocalization } from "cs2/l10n";
+import { getMeasurementString, isDynamicNameBasedMultiSelect, metresToUnit, unitToMetres, useDistanceUnit } from "mods/utils";
 import ByLawItemIconMultiSelectEditor from "./ByLawItemIconMultiSelectEditor";
 import { CheckboxFieldData, FieldDataBase, RadioFieldData, RangeFieldData, setByLawItemValue } from "mods/bindings";
 
@@ -20,12 +19,13 @@ type Props = {
 export default (
     { byLawItem, isOpen, onChange: onChangeCallback, fieldData }: Props,
 ): JSX.Element => {
-    let localization = useLocalization();
+    const distanceUnit = useDistanceUnit();
     const measurementSuffix = getMeasurementString(
         byLawItem.byLawItemType,
         byLawItem.constraintType,
     );
     let isCellMeasurement = measurementSuffix.indexOf("cells") >= 0;
+    const isDistanceMeasurement = ["m", "yd", "ft"].includes(measurementSuffix);
     if (!isOpen) {
         return <></>;
     }
@@ -42,13 +42,11 @@ export default (
                     min: newValue.min * 8,
                     max: newValue.max * 8,
                 };
-            } else if (
-                ["m", "ft"].includes(measurementSuffix) &&
-                localization.unitSettings.unitSystem == 1
-            ) {
+            } else if (isDistanceMeasurement && distanceUnit != "m") {
+                // Edited in the player's unit, stored in whole metres.
                 newValue = {
-                    min: Math.round(newValue.min / 3),
-                    max: Math.round(newValue.max / 3),
+                    min: Math.round(unitToMetres(newValue.min, distanceUnit)),
+                    max: Math.round(unitToMetres(newValue.max, distanceUnit)),
                 };
             }
             let nItemVal = {
@@ -67,15 +65,13 @@ export default (
                 max: boundsValue.max / 8,
                 min: boundsValue.min / 8,
             };
-        } else if (
-            ["m", "ft"].includes(measurementSuffix) &&
-            localization.unitSettings.unitSystem == 1
-        ) {
+        } else if (isDistanceMeasurement && distanceUnit != "m") {
             boundsValue = {
-                max: boundsValue.max * 3,
-                min: boundsValue.min * 3,
+                max: Math.round(metresToUnit(boundsValue.max, distanceUnit)),
+                min: Math.round(metresToUnit(boundsValue.min, distanceUnit)),
             };
-            step = 3;
+            // Feet are 3 per metre, so step by 3 to stay on whole metres; yards can step by 1.
+            step = distanceUnit == "ft" ? 3 : 1;
         }
         return (
             <ByLawItemBounds1Editor

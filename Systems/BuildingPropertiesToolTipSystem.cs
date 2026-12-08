@@ -84,6 +84,7 @@ namespace Trejak.ZoningByLaw.Systems
                 var prefab = prefabRef.m_Prefab;
                 if (_indexBuildingsSystem.TryGetProperties(prefabRef, out BuildingByLawProperties properties))
                 {
+                    ApplyDistanceUnit();
                     _heightTip.value = properties.buildingHeight;
                     _frontSetbackTip.value = properties.buildingSetbackFront;
                     _rearSetbackTip.value = properties.buildingSetBackRear;
@@ -96,6 +97,23 @@ namespace Trejak.ZoningByLaw.Systems
                     base.AddMouseTooltip(_rightSetbackTip);
                 }
             }            
+        }
+
+        /// <summary>
+        /// The game's "length" unit already shows metres or yards. Feet are shown with the "netElevation" unit,
+        /// which uses the same 3 feet per metre as the by-law editor.
+        /// </summary>
+        private void ApplyDistanceUnit()
+        {
+            var unit = Mod.GameMeasurementUnitSystem == Game.Settings.InterfaceSettings.UnitSystem.Freedom
+                && Mod.Setting.ImperialDistanceUnit == ImperialDistanceUnit.Feet
+                ? "netElevation"
+                : "length";
+            _heightTip.unit = unit;
+            _frontSetbackTip.unit = unit;
+            _rearSetbackTip.unit = unit;
+            _leftSetbackTip.unit = unit;
+            _rightSetbackTip.unit = unit;
         }
 
         private bool GetRaycastResult (out RaycastResult raycastResult, out PrefabRef prefabRef)

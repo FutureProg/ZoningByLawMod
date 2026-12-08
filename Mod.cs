@@ -37,6 +37,9 @@ namespace Trejak.ZoningByLaw
         public static ILog log = LogManager.GetLogger($"{nameof(ZoningByLaw)}.{nameof(Mod)}").SetShowsErrorsInUI(false);
         private Setting m_Setting;
 
+        /// <summary>Mod options shown in the game's options menu.</summary>
+        public static Setting Setting { get; private set; }
+
         /// <summary>Per-player state shared by every city, e.g. which tips have been seen.</summary>
         public static UserState UserState { get; private set; }
 
@@ -62,6 +65,12 @@ namespace Trejak.ZoningByLaw
                 GameManager.instance.localizationManager.AddSource(item.LocaleId, item);
             }
 
+            m_Setting = new Setting(this);
+            Setting = m_Setting;
+            m_Setting.RegisterInOptionsUI();
+            GameManager.instance.localizationManager.AddSource("en-US", new LocaleEN(m_Setting));
+            AssetDatabase.global.LoadSettings("ZoningByLawSettings", m_Setting, new Setting(this));
+
             UserState = new UserState(this);
             AssetDatabase.global.LoadSettings("ZoningByLawUserState", UserState, new UserState(this));
 
@@ -76,6 +85,7 @@ namespace Trejak.ZoningByLaw
             updateSystem.UpdateAt<CountElligiblePropertiesSystem>(SystemUpdatePhase.UIUpdate);
             updateSystem.UpdateAt<ByLawBuildingPreviewUISystem>(SystemUpdatePhase.UIUpdate);
             updateSystem.UpdateAt<TipsUISystem>(SystemUpdatePhase.UIUpdate);
+            updateSystem.UpdateAt<SettingsUISystem>(SystemUpdatePhase.UIUpdate);
             updateSystem.UpdateAt<ResetGameToolbarUISystem>(SystemUpdatePhase.Modification1);
             updateSystem.UpdateAt<ZoningByLawToolSystem>(SystemUpdatePhase.ToolUpdate);
             updateSystem.UpdateAfter<ByLawRenderPreviewSystem, AreaRenderSystem>(SystemUpdatePhase.Rendering);
@@ -106,12 +116,6 @@ namespace Trejak.ZoningByLaw
 
                 installed = true;
             }
-
-            //m_Setting = new Setting(this);
-            //m_Setting.RegisterInOptionsUI();
-            //GameManager.instance.localizationManager.AddSource("en-US", new LocaleEN(m_Setting));
-
-            //AssetDatabase.global.LoadSettings(nameof(ZoningByLaw), m_Setting, new Setting(this));
 
         }
 
@@ -154,6 +158,7 @@ namespace Trejak.ZoningByLaw
             {
                 m_Setting.UnregisterInOptionsUI();
                 m_Setting = null;
+                Setting = null;
             }
         }
     }

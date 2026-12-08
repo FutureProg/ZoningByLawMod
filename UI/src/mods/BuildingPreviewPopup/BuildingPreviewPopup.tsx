@@ -2,7 +2,7 @@ import { useMemo } from 'react';
 import { useValue } from 'cs2/api';
 import { Button, Scrollable } from 'cs2/ui';
 import { useLocalization } from 'cs2/l10n';
-import { buildingPreviewList$, isBuildingPreviewOpen$, setBuildingPreviewOpen } from 'mods/bindings';
+import { buildingPreviewList$, imperialDistanceUnit$, isBuildingPreviewOpen$, setBuildingPreviewOpen } from 'mods/bindings';
 import { BuildingPreviewItem } from 'mods/types';
 import { formatDistance } from 'mods/utils';
 import styles from './BuildingPreviewPopup.module.scss';
@@ -13,6 +13,7 @@ export const BuildingPreviewPopup = () => {
     const { translate, unitSettings } = useLocalization();
     const isOpen = useValue(isBuildingPreviewOpen$);
     const buildings = useValue(buildingPreviewList$);
+    const imperialUnit = useValue(imperialDistanceUnit$);
 
     const rows = useMemo(() => buildings
         .map(b => ({ ...b, displayName: translate(b.titleId, b.prefabName) ?? b.prefabName }))
@@ -58,7 +59,7 @@ export const BuildingPreviewPopup = () => {
                     {rows.map(b => {
                         const stats = [
                             `${b.lotWidth} × ${b.lotDepth}`,
-                            b.height > 0 ? formatDistance(b.height, unitSettings.unitSystem) : null,
+                            b.height > 0 ? formatDistance(b.height, unitSettings.unitSystem, imperialUnit) : null,
                             landUse(b),
                             density(b)
                         ].filter(s => !!s);
