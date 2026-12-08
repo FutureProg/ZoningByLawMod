@@ -4,12 +4,13 @@ import { Button, Scrollable } from 'cs2/ui';
 import { useLocalization } from 'cs2/l10n';
 import { buildingPreviewList$, isBuildingPreviewOpen$, setBuildingPreviewOpen } from 'mods/bindings';
 import { BuildingPreviewItem } from 'mods/types';
+import { formatDistance } from 'mods/utils';
 import styles from './BuildingPreviewPopup.module.scss';
 
 const PLACEHOLDER_ICON = 'coui://uil/Colored/BuildingGeneric.svg';
 
 export const BuildingPreviewPopup = () => {
-    const { translate } = useLocalization();
+    const { translate, unitSettings } = useLocalization();
     const isOpen = useValue(isBuildingPreviewOpen$);
     const buildings = useValue(buildingPreviewList$);
 
@@ -57,7 +58,7 @@ export const BuildingPreviewPopup = () => {
                     {rows.map(b => {
                         const stats = [
                             `${b.lotWidth} × ${b.lotDepth}`,
-                            b.height > 0 ? `${Math.round(b.height)} m` : null,
+                            b.height > 0 ? formatDistance(b.height, unitSettings.unitSystem) : null,
                             landUse(b),
                             density(b)
                         ].filter(s => !!s);
