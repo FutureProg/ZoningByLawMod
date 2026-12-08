@@ -5,7 +5,7 @@ import { useEffect, useState } from 'react';
 import { ByLawConstraintType, ByLawItem, ByLawItemCategory, ByLawItemType, ByLawPropertyOperator, ByLawZoneType } from 'mods/types';
 import { ButtonedNumberInput } from '../ButtonedNumberInput';
 import ByLawPropertyEditSection from './ByLawPropertyEditSection';
-import { getMeasurementString, flagToStringArr, GetDefaultByLawItem, getConstraintTypes, getOperationTypes, metresToUnit, useDistanceUnit } from 'mods/utils';
+import { getMeasurementString, flagToStringArr, GetDefaultByLawItem, getConstraintTypes, getOperationTypes, metresToUnit, roundForDisplay, useDistanceUnit } from 'mods/utils';
 import { Theme } from 'cs2/bindings';
 import { getModule } from 'cs2/modding';
 
@@ -157,8 +157,8 @@ const ByLawItemDescription = ({item} : {item: ByLawItem}) => {
         case ByLawConstraintType.Length:            
             if (["m", "yd", "ft"].includes(measure)) {
                 // Stored in metres; show in the player's unit.
-                const min = Math.round(metresToUnit(item.valueBounds1.min, distanceUnit));
-                const max = Math.round(metresToUnit(item.valueBounds1.max, distanceUnit));
+                const min = roundForDisplay(metresToUnit(item.valueBounds1.min, distanceUnit));
+                const max = roundForDisplay(metresToUnit(item.valueBounds1.max, distanceUnit));
                 txt = `Between ${min}${distanceUnit} and ${max}${distanceUnit}`;
                 break;
             }

@@ -1,6 +1,6 @@
 import { UnitSystem, useLocalization } from "cs2/l10n";
 import { BOUNDS_VALUE_DISABLED, ByLawConstraintType, ByLawItem, ByLawItemType, ByLawZoneType, PollutionValues } from "mods/types";
-import { DistanceUnit, getDistanceUnit, getMeasurementString, isDynamicNameBasedMultiSelect, metresToUnit } from "mods/utils";
+import { DistanceUnit, getDistanceUnit, getMeasurementString, isDynamicNameBasedMultiSelect, metresToUnit, roundForDisplay } from "mods/utils";
 import { useValue } from "cs2/api";
 import { imperialDistanceUnit$ } from "mods/bindings";
 
@@ -21,7 +21,7 @@ export default (props: {className?: string, item?: ByLawItem}) => {
             let isDistance = measurementSuffix == getDistanceUnit(unitSettings.unitSystem, imperialUnit);
             if (isDistance) {
                 // By-laws store metres; show them in the player's unit. Bounds equal to the "disabled" sentinel are left alone.
-                const convert = (v: number) => v > BOUNDS_VALUE_DISABLED ? Math.round(metresToUnit(v, measurementSuffix as DistanceUnit)) : v;
+                const convert = (v: number) => v > BOUNDS_VALUE_DISABLED ? roundForDisplay(metresToUnit(v, measurementSuffix as DistanceUnit)) : v;
                 value = {
                     min: convert(value.min),
                     max: convert(value.max)

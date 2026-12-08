@@ -2,7 +2,7 @@ import { ByLawConstraintType, ByLawItem, ByLawItemType } from "mods/types";
 import { ByLawItemBounds1Editor } from "./ByLawItemBounds1Editor";
 import { Bounds1 } from "cs2/bindings";
 import ByLawItemEnumEditor from "./ByLawItemEnumEditor";
-import { getMeasurementString, isDynamicNameBasedMultiSelect, metresToUnit, unitToMetres, useDistanceUnit } from "mods/utils";
+import { getMeasurementString, isDynamicNameBasedMultiSelect, metresToUnit, roundForDisplay, unitToMetres, useDistanceUnit } from "mods/utils";
 import ByLawItemIconMultiSelectEditor from "./ByLawItemIconMultiSelectEditor";
 import { CheckboxFieldData, FieldDataBase, RadioFieldData, RangeFieldData, setByLawItemValue } from "mods/bindings";
 
@@ -43,7 +43,8 @@ export default (
                     max: newValue.max * 8,
                 };
             } else if (isDistanceMeasurement && distanceUnit != "m") {
-                // Edited in the player's unit, stored in whole metres.
+                // Edited in the player's unit, stored in whole metres (the stored value is the source of truth;
+                // the two-decimal display rounding is never fed back).
                 newValue = {
                     min: Math.round(unitToMetres(newValue.min, distanceUnit)),
                     max: Math.round(unitToMetres(newValue.max, distanceUnit)),
@@ -67,11 +68,11 @@ export default (
             };
         } else if (isDistanceMeasurement && distanceUnit != "m") {
             boundsValue = {
-                max: Math.round(metresToUnit(boundsValue.max, distanceUnit)),
-                min: Math.round(metresToUnit(boundsValue.min, distanceUnit)),
+                max: roundForDisplay(metresToUnit(boundsValue.max, distanceUnit)),
+                min: roundForDisplay(metresToUnit(boundsValue.min, distanceUnit)),
             };
-            // Feet are 3 per metre, so step by 3 to stay on whole metres; yards can step by 1.
-            step = distanceUnit == "ft" ? 3 : 1;
+            // One step is one metre, the precision by-laws are stored at.
+            step = roundForDisplay(metresToUnit(1, distanceUnit));
         }
         return (
             <ByLawItemBounds1Editor
