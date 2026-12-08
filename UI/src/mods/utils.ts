@@ -94,13 +94,16 @@ export const useLocalizedMeasurement = (value: number) => {
 export type ImperialDistanceUnit = "ft";
 export const IMPERIAL_DISTANCE_UNIT: ImperialDistanceUnit = "ft";
 
-// Metres per display unit, matching the by-law editor (the game's UI multiplies by 3 for feet, not 3.28).
-const UNITS_PER_METRE: Record<"m" | ImperialDistanceUnit, number> = { m: 1, ft: 3 };
+// Display units per metre, using the real conversion (1 ft = 0.3048 m).
+const UNITS_PER_METRE: Record<"m" | ImperialDistanceUnit, number> = { m: 1, ft: 1 / 0.3048 };
+
+/** Rounds to two decimal places for display only; stored values stay in metres. */
+export const roundForDisplay = (value: number): number => Math.round(value * 100) / 100;
 
 /** Formats a distance stored in metres for the player's unit system, e.g. "6 m" or "18 ft". */
 export const formatDistance = (metres: number, unitSystem: UnitSystem): string => {
     const unit = unitSystem == UnitSystem.Metric ? "m" : IMPERIAL_DISTANCE_UNIT;
-    return `${Math.round(metres * UNITS_PER_METRE[unit])} ${unit}`;
+    return `${roundForDisplay(metres * UNITS_PER_METRE[unit])} ${unit}`;
 }
 
 export const getMeasurementString = (itemType: ByLawItemType, constraintType: ByLawConstraintType, unitSystem: UnitSystem = 0) => {
