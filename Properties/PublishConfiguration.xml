@@ -77,16 +77,15 @@ Please report bug reports and have discussions on the mod's thread in the [Citie
 	<!--Link to the forum post where the mod can be discussed-->
 	<!--<ForumLink Value="" />-->
 	<!--Version of the mod-->
-	<ModVersion Value="0.6.0" />
+	<ModVersion Value="0.7.0" />
 	<!--Recommended version of the base game to use the mod-->
 	<GameVersion Value="1.6.*" />
 	<!--Dependency for the mod, can be set multiple times-->
 	<Dependency Id="74417" />
 	<!--Change log for new version. Single line or multi line. Supports minimal markdown subset-->
 <ChangeLog>
-- NEW: Can now see a list of buildings that match the constraints of a By-Law.
-- Other performance improvements
-- Rebuilt for Parks update (version 1.7.0f1)
+  - NEW: Added option to choose between Imperial Distance Units (Feet or Yards)
+  - Feet is now the default imperial distance unit, instead of Yards
 </ChangeLog>
 	<!--External link. supported types are discord, github, youtube, twitch, x, paypal, patreon-->
     <ExternalLink Type="youtube" Url="https://www.youtube.com/watch?v=_PaNeeFAT-w" />
