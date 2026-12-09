@@ -34,7 +34,7 @@ namespace Trejak.ZoningByLaw
         /// </summary>
         [SettingsUISection(kSection, kUnitsGroup)]
         [SettingsUIDisableByCondition(typeof(Setting), nameof(IsMetricUnitSystem))]
-        public ImperialDistanceUnit ImperialDistanceUnit { get; set; } = ImperialDistanceUnit.Yards;
+        public ImperialDistanceUnit ImperialDistanceUnit { get; set; } = ImperialDistanceUnit.Feet;
 
         /// <summary>True when the game is set to Metric, where this option has no effect.</summary>
         public static bool IsMetricUnitSystem()
