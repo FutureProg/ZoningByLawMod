@@ -1,4 +1,4 @@
-import { ByLawConstraintType, ByLawItem, ByLawItemType } from "mods/types";
+import { BOUNDS_VALUE_DISABLED, ByLawConstraintType, ByLawItem, ByLawItemType } from "mods/types";
 import { ByLawItemBounds1Editor } from "./ByLawItemBounds1Editor";
 import { Bounds1 } from "cs2/bindings";
 import ByLawItemEnumEditor from "./ByLawItemEnumEditor";
@@ -25,6 +25,11 @@ export default (
         byLawItem.constraintType,
     );
     let isCellMeasurement = measurementSuffix.indexOf("cells") >= 0;
+    // The "disabled bound" sentinel is not a distance, so it passes through conversion unchanged.
+    const toDisplay = (metres: number) =>
+        metres == BOUNDS_VALUE_DISABLED ? metres : roundForDisplay(metresToUnit(metres, distanceUnit));
+    const toMetres = (value: number) =>
+        value == BOUNDS_VALUE_DISABLED ? value : Math.round(unitToMetres(value, distanceUnit));
     const isDistanceMeasurement = ["m", "yd", "ft"].includes(measurementSuffix);
     if (!isOpen) {
         return <></>;
@@ -46,8 +51,8 @@ export default (
                 // Edited in the player's unit, stored in whole metres (the stored value is the source of truth;
                 // the two-decimal display rounding is never fed back).
                 newValue = {
-                    min: Math.round(unitToMetres(newValue.min, distanceUnit)),
-                    max: Math.round(unitToMetres(newValue.max, distanceUnit)),
+                    min: toMetres(newValue.min),
+                    max: toMetres(newValue.max),
                 };
             }
             let nItemVal = {
@@ -61,6 +66,7 @@ export default (
         const rangeFieldData = fieldData as RangeFieldData;
         let boundsValue = byLawItem.valueBounds1;//{min: rangeFieldData.value[0], max: rangeFieldData.value[1]};
         let step = 1;
+        let nextValue: ((value: number, direction: 1 | -1) => number) | undefined;
         if (isCellMeasurement) {
             boundsValue = {
                 max: boundsValue.max / 8,
@@ -68,9 +74,11 @@ export default (
             };
         } else if (isDistanceMeasurement && distanceUnit != "m") {
             boundsValue = {
-                max: roundForDisplay(metresToUnit(boundsValue.max, distanceUnit)),
-                min: roundForDisplay(metresToUnit(boundsValue.min, distanceUnit)),
+                max: toDisplay(boundsValue.max),
+                min: toDisplay(boundsValue.min),
             };
+            // Each click moves the stored value by exactly one metre, whatever the rounded display value is.
+            nextValue = (value, direction) => toDisplay(toMetres(value) + direction);
             // One step is one metre, the precision by-laws are stored at.
             step = roundForDisplay(metresToUnit(1, distanceUnit));
         }
@@ -79,6 +87,7 @@ export default (
                 name={ByLawItemType[byLawItem.byLawItemType]}
                 bounds={boundsValue}
                 step={step}
+                nextValue={nextValue}
                 onChange={onChange}
             />
         );

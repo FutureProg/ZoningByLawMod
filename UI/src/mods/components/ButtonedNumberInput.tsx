@@ -11,6 +11,8 @@ type _Props = {
     value: number;    
     limit?: {min?: number, max?: number};
     step?: number;
+    /** Overrides the +/- button stepping, e.g. when the shown value is a converted unit that must land on whole stored values. */
+    nextValue?: (value: number, direction: 1 | -1) => number;
 }
 
 export interface ButtonedNumberInputRef {
@@ -18,7 +20,7 @@ export interface ButtonedNumberInputRef {
     getValue: () => number | undefined;
 }
 
-export const ButtonedNumberInput = forwardRef(({onChange, value, limit, step} : _Props, ref: ForwardedRef<ButtonedNumberInputRef>) => {
+export const ButtonedNumberInput = forwardRef(({onChange, value, limit, step, nextValue} : _Props, ref: ForwardedRef<ButtonedNumberInputRef>) => {
     
     let _ref = useRef<HTMLInputElement>(null); 
     let _step = step || 1;
@@ -65,7 +67,9 @@ export const ButtonedNumberInput = forwardRef(({onChange, value, limit, step} : 
     
     let changeValueByButton = (multiplier: number) => useCallback(() => {
         let nValue = value + (multiplier * _step);
-        if (nValue % _step !== 0) {
+        if (nextValue) {
+            nValue = nextValue(value, multiplier as 1 | -1);
+        } else if (nValue % _step !== 0) {
             nValue += (nValue % _step) * multiplier;           
         }        
         if (limit?.max && limit.max < nValue) {
@@ -75,7 +79,7 @@ export const ButtonedNumberInput = forwardRef(({onChange, value, limit, step} : 
             nValue = limit.min;
         }        
         onChange && onChange(nValue);
-    }, [_step, onChange, limit, value]);
+    }, [_step, onChange, limit, value, nextValue]);
 
     return (
         <div className={styles.container}>
