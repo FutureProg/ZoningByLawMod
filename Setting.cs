@@ -43,6 +43,7 @@ namespace Trejak.ZoningByLaw
         }
 
         /// <summary>The UI's short name for the unit: "yd" or "ft".</summary>
+        [SettingsUIHidden]
         public string ImperialDistanceUnitName => ImperialDistanceUnit == ImperialDistanceUnit.Feet ? "ft" : "yd";
 
         public override void SetDefaults()
