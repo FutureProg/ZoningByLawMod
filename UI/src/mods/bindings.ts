@@ -82,6 +82,9 @@ export const byLawFields$ = bindValue<ByLawFieldsDict>(mod.fullname, "ByLawField
 export const isBuildingPreviewOpen$ = bindValue<boolean>(mod.fullname, "IsBuildingPreviewOpen", false);
 export const buildingPreviewList$ = bindValue<BuildingPreviewItem[]>(mod.fullname, "BuildingPreviewList", []);
 
+/** Which Imperial distance unit the mod setting asks for. Only used when the game is set to Imperial units. */
+export const imperialDistanceUnit$ = bindValue<"yd" | "ft">(mod.fullname, "ImperialDistanceUnit", "yd");
+
 export const setBuildingPreviewOpen = (open: boolean) => {
     trigger(mod.fullname, "SetBuildingPreviewOpen", open);
 }

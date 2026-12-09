@@ -1,31 +1,34 @@
 import { UnitSystem, useLocalization } from "cs2/l10n";
 import { BOUNDS_VALUE_DISABLED, ByLawConstraintType, ByLawItem, ByLawItemType, ByLawZoneType, PollutionValues } from "mods/types";
-import { getMeasurementString, isDynamicNameBasedMultiSelect } from "mods/utils";
+import { DistanceUnit, getDistanceUnit, getMeasurementString, isDynamicNameBasedMultiSelect, metresToUnit, roundForDisplay, useDistanceUnitLabel } from "mods/utils";
+import { useValue } from "cs2/api";
+import { imperialDistanceUnit$ } from "mods/bindings";
 
 
 //&#160; = space character code (should improve how all of this is done tbh...)
 export default (props: {className?: string, item?: ByLawItem}) => {
     let textChild = <></>;
     let {translate, unitSettings} = useLocalization();
+    const imperialUnit = useValue(imperialDistanceUnit$);
+    const distanceUnitLabel = useDistanceUnitLabel(getDistanceUnit(unitSettings.unitSystem, imperialUnit));
     switch(props.item?.constraintType) {
         case ByLawConstraintType.Length:
         case ByLawConstraintType.Count: {       
             
             //TODO: Refactor next lines to find proper suffix
-            //TODO: Fix how conversion is handled
             let value = props.item.valueBounds1;
-            let measurementSuffix = getMeasurementString(props.item.byLawItemType, props.item.constraintType, unitSettings.unitSystem);
+            let measurementSuffix = getMeasurementString(props.item.byLawItemType, props.item.constraintType, unitSettings.unitSystem, imperialUnit);
             let isUnits = measurementSuffix == ' cells';
-            if(unitSettings.unitSystem == 1 && !isUnits) {
+            let isDistance = measurementSuffix == getDistanceUnit(unitSettings.unitSystem, imperialUnit);
+            if (isDistance) {
+                // By-laws store metres; show them in the player's unit. Bounds equal to the "disabled" sentinel are left alone.
+                const convert = (v: number) => v > BOUNDS_VALUE_DISABLED ? roundForDisplay(metresToUnit(v, measurementSuffix as DistanceUnit)) : v;
                 value = {
-                    min: value.min * 3,
-                    max: value.max * 3
+                    min: convert(value.min),
+                    max: convert(value.max)
                 }
-            }            
-            let measurement = props.item?.constraintType == ByLawConstraintType.Length? (unitSettings.unitSystem == 0? 'm': 'ft') : '';
-            if (isUnits) {
-                measurement = measurementSuffix;
             }
+            let measurement = isUnits? measurementSuffix : (isDistance? distanceUnitLabel : '');
             let minText = value.min > BOUNDS_VALUE_DISABLED? `${isUnits? value.min/8 : value.min}${measurement}` : "";
             let maxText = value.max > BOUNDS_VALUE_DISABLED? `${isUnits? value.max/8 : value.max}${measurement}` : "";            
             let middleText = minText && maxText? " to " : "";

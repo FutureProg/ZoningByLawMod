@@ -5,7 +5,7 @@ import { useEffect, useState } from 'react';
 import { ByLawConstraintType, ByLawItem, ByLawItemCategory, ByLawItemType, ByLawPropertyOperator, ByLawZoneType } from 'mods/types';
 import { ButtonedNumberInput } from '../ButtonedNumberInput';
 import ByLawPropertyEditSection from './ByLawPropertyEditSection';
-import { getMeasurementString, flagToStringArr, GetDefaultByLawItem, getConstraintTypes, getOperationTypes } from 'mods/utils';
+import { getMeasurementString, flagToStringArr, GetDefaultByLawItem, getConstraintTypes, getOperationTypes, metresToUnit, roundForDisplay, useDistanceUnit, useDistanceUnitLabel } from 'mods/utils';
 import { Theme } from 'cs2/bindings';
 import { getModule } from 'cs2/modding';
 
@@ -151,9 +151,18 @@ export default ({byLawItem, onChange: onChangeCallback, onDelete: onDeleteCallba
 
 const ByLawItemDescription = ({item} : {item: ByLawItem}) => {
     let txt = "";
+    const distanceUnit = useDistanceUnit();
+    const distanceUnitLabel = useDistanceUnitLabel(distanceUnit);
     let measure = getMeasurementString(item.byLawItemType, item.constraintType);    
     switch(item.constraintType) {        
         case ByLawConstraintType.Length:            
+            if (["m", "yd", "ft"].includes(measure)) {
+                // Stored in metres; show in the player's unit.
+                const min = roundForDisplay(metresToUnit(item.valueBounds1.min, distanceUnit));
+                const max = roundForDisplay(metresToUnit(item.valueBounds1.max, distanceUnit));
+                txt = `Between ${min}${distanceUnitLabel} and ${max}${distanceUnitLabel}`;
+                break;
+            }
             txt = `Between ${item.valueBounds1.min}${measure} and ${item.valueBounds1.max}${measure}`;
             break;                      
         case ByLawConstraintType.MultiSelect:

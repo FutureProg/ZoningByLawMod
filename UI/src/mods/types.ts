@@ -142,3 +142,8 @@ export interface BuildingPreviewItem {
     isIndustry: boolean;
     density: number;
 }
+
+export enum UnitSystem {
+    Metric = 0,
+    Freedom = 1
+};

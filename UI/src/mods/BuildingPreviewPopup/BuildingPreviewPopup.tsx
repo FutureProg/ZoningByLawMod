@@ -2,16 +2,19 @@ import { useMemo } from 'react';
 import { useValue } from 'cs2/api';
 import { Button, Scrollable } from 'cs2/ui';
 import { useLocalization } from 'cs2/l10n';
-import { buildingPreviewList$, isBuildingPreviewOpen$, setBuildingPreviewOpen } from 'mods/bindings';
+import { buildingPreviewList$, imperialDistanceUnit$, isBuildingPreviewOpen$, setBuildingPreviewOpen } from 'mods/bindings';
 import { BuildingPreviewItem } from 'mods/types';
+import { formatDistance, getDistanceUnit, useDistanceUnitLabel } from 'mods/utils';
 import styles from './BuildingPreviewPopup.module.scss';
 
 const PLACEHOLDER_ICON = 'coui://uil/Colored/BuildingGeneric.svg';
 
 export const BuildingPreviewPopup = () => {
-    const { translate } = useLocalization();
+    const { translate, unitSettings } = useLocalization();
     const isOpen = useValue(isBuildingPreviewOpen$);
     const buildings = useValue(buildingPreviewList$);
+    const imperialUnit = useValue(imperialDistanceUnit$);
+    const unitLabel = useDistanceUnitLabel(getDistanceUnit(unitSettings.unitSystem, imperialUnit));
 
     const rows = useMemo(() => buildings
         .map(b => ({ ...b, displayName: translate(b.titleId, b.prefabName) ?? b.prefabName }))
@@ -57,7 +60,7 @@ export const BuildingPreviewPopup = () => {
                     {rows.map(b => {
                         const stats = [
                             `${b.lotWidth} × ${b.lotDepth}`,
-                            b.height > 0 ? `${Math.round(b.height)} m` : null,
+                            b.height > 0 ? formatDistance(b.height, unitSettings.unitSystem, imperialUnit, unitLabel) : null,
                             landUse(b),
                             density(b)
                         ].filter(s => !!s);
