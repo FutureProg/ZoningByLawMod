@@ -94,8 +94,8 @@ export const useLocalizedMeasurement = (value: number) => {
 export type ImperialDistanceUnit = "ft";
 export const IMPERIAL_DISTANCE_UNIT: ImperialDistanceUnit = "ft";
 
-// Display units per metre, using the real conversion (1 ft = 0.3048 m).
-const UNITS_PER_METRE: Record<"m" | ImperialDistanceUnit, number> = { m: 1, ft: 1 / 0.3048 };
+// Display units per metre. Feet use 3 per metre, matching the by-law editor (the game's UI multiplies by 3, not 3.28).
+const UNITS_PER_METRE: Record<"m" | ImperialDistanceUnit, number> = { m: 1, ft: 3 };
 
 /** Rounds to two decimal places for display only; stored values stay in metres. */
 export const roundForDisplay = (value: number): number => Math.round(value * 100) / 100;
