@@ -1,4 +1,5 @@
-import { Localized, LocalizedNumber, LocalizedNumber$1, UnitSystem, useLocalization } from "cs2/l10n";
+import { Localized, LocalizedNumber, LocalizedNumber$1, useLocalization } from "cs2/l10n";
+import { UnitSystem } from "./types";
 import { BlockType, ByLawConstraintType, ByLawItem, ByLawItemCategory, ByLawItemType, ByLawPropertyOperator, ByLawZoneComponent, ByLawZoneType, LogicOperation, ZoningByLawBinding } from "./types";
 import { Bounds1, Color, Unit } from "cs2/bindings";
 import { useCallback, useMemo } from "react";
