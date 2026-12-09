@@ -100,14 +100,14 @@ namespace Trejak.ZoningByLaw.Systems
         }
 
         /// <summary>
-        /// The game's "length" unit already shows metres or yards. Feet use its "height" unit, which converts
-        /// at the real 3.28084 feet per metre.
+        /// The game's "length" unit already shows metres or yards. Feet use its "netElevation" unit, which
+        /// uses 3 feet per metre like the by-law editor.
         /// </summary>
         private void ApplyDistanceUnit()
         {
             var unit = Mod.GameMeasurementUnitSystem == Game.Settings.InterfaceSettings.UnitSystem.Freedom
                 && Mod.Setting.ImperialDistanceUnit == ImperialDistanceUnit.Feet
-                ? "height"
+                ? "netElevation"
                 : "length";
             _heightTip.unit = unit;
             _frontSetbackTip.unit = unit;

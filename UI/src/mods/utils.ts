@@ -98,8 +98,9 @@ export type DistanceUnit = "m" | ImperialDistanceUnit;
 export const DEFAULT_IMPERIAL_DISTANCE_UNIT: ImperialDistanceUnit = "yd";
 
 // Display units per metre. Yards match the game's own Imperial length formatting (metres / 0.9144).
-// Feet use the real conversion too (1 ft = 0.3048 m), so 1 yd = 3 ft.
-const UNITS_PER_METRE: Record<DistanceUnit, number> = { m: 1, yd: 1 / 0.9144, ft: 1 / 0.3048 };
+// Feet use 3 per metre, matching the by-law editor (the game's UI multiplies by 3, not 3.28), so whole
+// metres give whole feet. Yards use the game's own factor (1 yd = 0.9144 m).
+const UNITS_PER_METRE: Record<DistanceUnit, number> = { m: 1, yd: 1 / 0.9144, ft: 3 };
 
 /** Rounds to two decimal places for display only; stored values stay in metres. */
 export const roundForDisplay = (value: number): number => Math.round(value * 100) / 100;
