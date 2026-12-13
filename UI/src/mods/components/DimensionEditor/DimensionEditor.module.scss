@@ -17,17 +17,25 @@
     padding: 6rem 10rem;
     border-radius: 4rem;
     background-color: rgba(255, 255, 255, 0.12);
-    color: inherit;
+    color: rgba(255, 255, 255, 0.9);
+    border: none;
+    outline: none;
 
     &:hover {
         background-color: rgba(255, 255, 255, 0.3);
+    }
+    &:focus {
+        border: none;
+        outline: none;
     }
     &[disabled] {
         opacity: 0.4;
     }
 }
-.active, .active:hover {
+// Same specificity as .tab:hover, declared after it.
+.tab.active, .tab.active:hover {
     background-color: #1e83aa;
+    color: #fff;
 }
 .body {
     display: flex;

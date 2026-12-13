@@ -24,7 +24,7 @@ const useCellRange = (type: ByLawItemType) => {
     return { min, max, send };
 };
 
-const FieldPair = ({ label, range }: { label: string; range: ReturnType<typeof useCellRange> }) => {
+const FieldPair = ({ label, range, showCaptions }: { label: string; range: ReturnType<typeof useCellRange>; showCaptions?: boolean }) => {
     const { translate } = useLocalization();
     // 1 cell minimum and 6 cell maximum mean "Any".
     const minShown = range.min == undefined || range.min <= 1 ? null : range.min;
@@ -34,7 +34,7 @@ const FieldPair = ({ label, range }: { label: string; range: ReturnType<typeof u
             <label className={styles.pairLabel}>{label}</label>
             <div className={styles.fields}>
                 <AnyNumberField
-                    caption={translate('ZBL.Editor.Min', 'Min') ?? 'Min'}
+                    caption={showCaptions ? (translate('ZBL.Editor.Min', 'Min') ?? 'Min') : undefined}
                     value={minShown} low={1} high={MAX_CELLS} anyAt="low"
                     onChange={v => {
                         // Keep min <= max.
@@ -44,7 +44,7 @@ const FieldPair = ({ label, range }: { label: string; range: ReturnType<typeof u
                     }}
                 />
                 <AnyNumberField
-                    caption={translate('ZBL.Editor.Max', 'Max') ?? 'Max'}
+                    caption={showCaptions ? (translate('ZBL.Editor.Max', 'Max') ?? 'Max') : undefined}
                     value={maxShown} low={1} high={MAX_CELLS} anyAt="high"
                     onChange={v => {
                         const newMax = v ?? undefined;
@@ -87,8 +87,8 @@ export const LotSizeTab = () => {
         <div className={styles.view}>
             <Preview width={widthRange} depth={depthRange} />
             <div className={styles.controls}>
-                <FieldPair label={translate('ZBL.ByLawItemType[LotWidth]', 'Lot Width') ?? 'Lot Width'} range={width} />
-                <FieldPair label={translate('ZBL.ByLawItemType[LotDepth]', 'Lot Depth') ?? 'Lot Depth'} range={depth} />
+                <FieldPair showCaptions label={translate('ZBL.Editor.Width', 'Width') ?? 'Width'} range={width} />
+                <FieldPair label={translate('ZBL.Editor.Depth', 'Depth') ?? 'Depth'} range={depth} />
                 <div className={styles.hint}>{translate('ZBL.Editor.CellsHint', 'Measured in cells (8 m).')}</div>
             </div>
         </div>

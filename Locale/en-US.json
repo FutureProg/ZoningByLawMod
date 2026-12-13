@@ -41,6 +41,8 @@
     "ZBL.Editor.AnyStyle": "Any style",
     "ZBL.Editor.Any": "Any",
     "ZBL.Editor.LotSizeTab": "Lot Size",
+    "ZBL.Editor.Width": "Width",
+    "ZBL.Editor.Depth": "Depth",
     "ZBL.Editor.SetbacksTab": "Setbacks",
     "ZBL.Editor.HeightTab": "Height",
     "ZBL.Editor.CellsHint": "Measured in cells (8 m).",
