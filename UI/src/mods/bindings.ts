@@ -2,6 +2,7 @@ import { bindValue, trigger } from "cs2/api";
 import mod from '../../mod.json';
 import { BuildingPreviewItem, ByLawItemType, ByLawPropertyOperator, ByLawZoneListItem, ZoningByLawBinding } from "./types";
 import { Color, Entity } from "cs2/bindings";
+import { flushPendingByLawEdits } from "./hooks/pendingEdits";
 
 export type ByLawFieldsDict = {
     "Key": keyof typeof ByLawItemType
@@ -90,10 +91,12 @@ export const setBuildingPreviewOpen = (open: boolean) => {
 }
 
 export const setConfigPanelOpen = (open : boolean) => {
+    flushPendingByLawEdits(); // send queued edits while the current by-law is still selected
     trigger(mod.fullname, "SetConfigPanelOpen", open);
 }
 
 export const setActiveByLaw = (entity: Entity) => {    
+    flushPendingByLawEdits(); // send queued edits while the current by-law is still selected
     trigger(mod.fullname, "SetActiveByLaw", entity);
 }
 
@@ -102,10 +105,12 @@ export const setByLawData = (byLawData: ZoningByLawBinding) => {
 }
 
 export const createNewByLaw = () => {    
+    flushPendingByLawEdits(); // send queued edits while the current by-law is still selected
     trigger(mod.fullname, "CreateNewByLaw");
 }
 
 export const deleteByLaw = () => {
+    flushPendingByLawEdits(); // send queued edits while the current by-law is still selected
     trigger(mod.fullname, "DeleteByLaw");
 }
 
