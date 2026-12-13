@@ -1,17 +1,75 @@
 .view {
     display: flex;
     flex-direction: column;
+    align-items: center;
 }
-.preview {
-    position: relative;
+.middle {
+    display: flex;
+    flex-direction: row;
+    align-items: center;
+    justify-content: center;
+    margin-bottom: 10rem;
+
+    > * + * {
+        margin-left: 10rem;
+    }
+}
+.depthColumn {
     display: flex;
     flex-direction: column;
+    align-items: center;
+    width: 56rem;
     flex-shrink: 0;
-    align-self: flex-start;
-    margin-bottom: 12rem;
-    background-color: rgba(0, 0, 0, 0.25);
-    border-radius: 4rem;
-    overflow: hidden;
+}
+// Keeps the preview centred, mirroring the depth column.
+.spacer {
+    width: 56rem;
+    flex-shrink: 0;
+}
+.caption {
+    font-size: 12rem;
+    color: rgba(255, 255, 255, 0.8);
+    text-align: center;
+}
+.toStacked {
+    margin: 4rem 0;
+    font-size: 13rem;
+    color: rgba(255, 255, 255, 0.8);
+}
+.to {
+    margin: 0 8rem;
+    font-size: 13rem;
+    color: rgba(255, 255, 255, 0.8);
+}
+.widthRow {
+    display: flex;
+    flex-direction: row;
+    align-items: center;
+    justify-content: center;
+    margin-bottom: 4rem;
+}
+
+.preview {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    flex-shrink: 0;
+    padding: 4rem 0;
+    background-color: rgba(0, 0, 0, 0.3);
+    border-radius: 8rem;
+}
+.edge {
+    font-size: 12rem;
+    color: rgba(255, 255, 255, 0.8);
+}
+.gridArea {
+    position: relative;
+    box-sizing: border-box;
+    display: flex;
+    flex-direction: column;
+    width: 208rem;
+    height: 208rem;
+    padding: 8rem;
 }
 .cellRow {
     display: flex;
@@ -19,47 +77,25 @@
 }
 .cell {
     box-sizing: border-box;
-    border: 1rem solid rgba(255, 255, 255, 0.08);
+    padding: 1rem;
 }
-// Lots are anchored at the bottom-left, the front of the parcel is the bottom edge.
+.cellInner {
+    width: 100%;
+    height: 100%;
+    background-color: rgba(255, 255, 255, 0.7);
+}
+// Lots are anchored at the bottom-left of the grid, the front of the parcel is the bottom edge.
 .largest, .smallest {
     position: absolute;
-    left: 0;
-    bottom: 0;
+    left: 8rem;
+    bottom: 8rem;
     box-sizing: border-box;
+    border: 1.5rem dashed #141b22;
+    border-radius: 4rem;
 }
 .largest {
-    border: 2rem dashed rgba(255, 255, 255, 0.7);
+    background-color: #2FFF001A;
 }
 .smallest {
-    background-color: rgba(30, 131, 170, 0.55);
-    border: 2rem dashed rgba(255, 255, 255, 0.9);
-}
-.controls {
-    display: flex;
-    flex-direction: column;
-}
-.pair {
-    display: flex;
-    flex-direction: row;
-    align-items: flex-end;
-    margin-bottom: 10rem;
-}
-.pairLabel {
-    width: 76rem;
-    flex-shrink: 0;
-    padding-bottom: 6rem;
-}
-.fields {
-    display: flex;
-    flex: 1;
-    flex-direction: row;
-
-    > * + * {
-        margin-left: 10rem;
-    }
-}
-.hint {
-    font-size: 12rem;
-    opacity: 0.7;
+    background-color: #0080FF2E;
 }

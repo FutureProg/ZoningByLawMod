@@ -1,21 +1,29 @@
 .view {
     display: flex;
     flex-direction: row;
-    align-items: flex-end;
+    align-items: center;
     margin-bottom: 16rem;
-    margin-top: 14rem;
 }
-.label {
+.labelColumn {
+    display: flex;
+    flex-direction: column;
     width: 76rem;
     flex-shrink: 0;
-    padding-bottom: 6rem;
 }
+.caption {
+    font-size: 12rem;
+    color: rgba(255, 255, 255, 0.6);
+}
+// Flush right: [min] to [max]
 .fields {
     display: flex;
     flex: 1;
     flex-direction: row;
-
-    > * + * {
-        margin-left: 10rem;
-    }
+    align-items: center;
+    justify-content: flex-end;
+}
+.to {
+    margin: 0 8rem;
+    font-size: 13rem;
+    color: rgba(255, 255, 255, 0.8);
 }

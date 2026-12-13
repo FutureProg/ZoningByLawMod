@@ -3,39 +3,47 @@
     flex-direction: column;
     margin-bottom: 16rem;
 }
+// A joined segmented control, centred.
 .tabs {
     display: flex;
     flex-direction: row;
+    justify-content: center;
     margin-bottom: 10rem;
-
-    > * + * {
-        margin-left: 6rem;
-    }
 }
 .tab {
-    flex: 1;
-    padding: 6rem 10rem;
-    border-radius: 4rem;
-    background-color: rgba(255, 255, 255, 0.12);
-    color: rgba(255, 255, 255, 0.9);
+    height: 28rem;
+    padding: 4rem 8rem;
+    box-sizing: border-box;
+    font-size: 16rem;
+    font-weight: bold;
+    color: #fff;
+    background-color: rgba(255, 255, 255, 0.3);
     border: none;
     outline: none;
+    border-radius: 0;
 
+    &:first-child {
+        border-top-left-radius: 8rem;
+        border-bottom-left-radius: 8rem;
+    }
+    &:last-child {
+        border-top-right-radius: 8rem;
+        border-bottom-right-radius: 8rem;
+    }
     &:hover {
-        background-color: rgba(255, 255, 255, 0.3);
+        background-color: rgba(255, 255, 255, 0.4);
     }
     &:focus {
         border: none;
         outline: none;
     }
     &[disabled] {
-        opacity: 0.4;
+        opacity: 0.45;
     }
 }
 // Same specificity as .tab:hover, declared after it.
 .tab.active, .tab.active:hover {
     background-color: #1e83aa;
-    color: #fff;
 }
 .body {
     display: flex;
