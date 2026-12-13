@@ -12,6 +12,7 @@ import { Color, Entity } from 'cs2/bindings';
 import * as utils from 'mods/utils';
 import { useLocalization } from 'cs2/l10n';
 import { LandUseSection } from 'mods/components/LandUseSection';
+import { DensitySection } from 'mods/components/DensitySection';
 
 interface _Props {
     searchQuery?: string;
@@ -90,7 +91,7 @@ export const ByLawEditorView = ({ searchQuery, selectedByLaw } : _Props) => {
     
     const readableName = (key: string) => (key == 'Uses' ? 'LandUse' : key).split(/(?<![A-Z])(?=[A-Z])/).join(' ');
     let listItems = Object.entries(fieldData)
-        .filter(([key]) => key != 'Uses' && key != 'LandUse') // Edited in LandUseSection
+        .filter(([key]) => key != 'Uses' && key != 'LandUse' && key != 'Density') // Edited in their own sections
         .filter(([key, field]) => !searchQuery
             || readableName(key).toUpperCase().indexOf(searchQuery.toUpperCase()) >= 0
             || (translate(field.label, field.label) ?? '').toUpperCase().indexOf(searchQuery.toUpperCase()) >= 0)
@@ -144,6 +145,7 @@ export const ByLawEditorView = ({ searchQuery, selectedByLaw } : _Props) => {
                     </div>
                 </div>
                 {matches("Land Use") ? <LandUseSection /> : null}
+                {matches("Density") ? <DensitySection /> : null}
                 <div className={classNames(styles.section, styles.stacked)}>
                     <div className={styles.sectionHeading}>{otherTitle}</div>
                     <div className={styles.constraintList}>
