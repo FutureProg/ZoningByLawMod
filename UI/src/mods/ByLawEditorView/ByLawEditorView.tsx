@@ -141,7 +141,7 @@ export const ByLawEditorView = ({ searchQuery, selectedByLaw } : _Props) => {
                         />
                     </div>
                 </div>
-                <div className={styles.section}>
+                <div className={classNames(styles.section, styles.stacked)}>
                     <div className={styles.sectionHeading}>{otherTitle}</div>
                     <div className={styles.constraintList}>
                         {listItems}

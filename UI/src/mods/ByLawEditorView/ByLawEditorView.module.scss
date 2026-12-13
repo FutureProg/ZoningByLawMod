@@ -16,9 +16,11 @@
     padding: 12rem 16rem;
 }
 
+// Label on the left, control on the right.
 .section {
     display: flex;
-    flex-direction: column;
+    flex-direction: row;
+    align-items: center;
     margin-bottom: 16rem;
 
     &.invisible {
@@ -27,7 +29,14 @@
 }
 
 .sectionLabel {
-    margin-bottom: 6rem;
+    width: 90rem;
+    flex-shrink: 0;
+}
+
+// Stacked section (heading above its content).
+.stacked {
+    flex-direction: column;
+    align-items: stretch;
 }
 
 .sectionHeading {
@@ -43,6 +52,7 @@
 
 .colorRow {
     display: flex;
+    flex: 1;
     flex-direction: row;
     align-items: center;
 
