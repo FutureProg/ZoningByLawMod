@@ -11,11 +11,8 @@
     border-radius: 4rem;
     background-color: rgba(255, 255, 255, 0.12);
     color: inherit;
-    font-family: inherit;
-    font-size: inherit;
-    font-weight: inherit;
-    line-height: inherit;
-    letter-spacing: inherit;
+    // A div, not a button, so it picks up the panel's font like the labels do (a button would not).
+    cursor: pointer;
     border: none;
     outline: none;
 
