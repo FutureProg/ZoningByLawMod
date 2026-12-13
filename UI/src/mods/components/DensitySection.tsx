@@ -1,5 +1,5 @@
 import { ToggleRowSection } from './ToggleRowSection';
-import { ByLawItemType } from 'mods/types';
+import { ByLawItemType, ByLawPropertyOperator } from 'mods/types';
 import styles from './DensitySection.module.scss';
 
 // Density option values (flags), matching BuildingDensity on the game side.
@@ -39,6 +39,7 @@ export const DensitySection = () => (
         itemType={ByLawItemType.Density}
         labelKey="ZBL.ByLawItemType[Density]"
         order={ORDER}
+        operatorOrder={[ByLawPropertyOperator.AtLeastOne, ByLawPropertyOperator.IsNot]}
         selectedColor={() => SELECTED_COLOR}
         renderIcon={v => <DensityIcon value={v} />}
         disabledKey="ZBL.Editor.SelectDensityFirst"

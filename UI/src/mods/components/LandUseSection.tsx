@@ -1,5 +1,5 @@
 import { ToggleRowSection } from './ToggleRowSection';
-import { ByLawItemType, ByLawZoneType } from 'mods/types';
+import { ByLawItemType, ByLawPropertyOperator, ByLawZoneType } from 'mods/types';
 import styles from './LandUseSection.module.scss';
 
 // Selected colours per land use; unselected buttons share the ToggleIconButton default.
@@ -22,6 +22,8 @@ const LandUseIcon = ({ value, selected }: { value: number; selected: boolean }) 
         <path d={ICON_PATHS[value] ?? ''} />
     </svg>
 );
+// Operator cycle order: intended preference, not the order the game lists them in.
+const OPERATOR_ORDER = [ByLawPropertyOperator.AtLeastOne, ByLawPropertyOperator.OnlyOneOf, ByLawPropertyOperator.IsNot, ByLawPropertyOperator.Is];
 const ORDER = [ByLawZoneType.Residential, ByLawZoneType.Commercial, ByLawZoneType.Office, ByLawZoneType.Industrial];
 
 export const LandUseSection = () => (
@@ -29,6 +31,7 @@ export const LandUseSection = () => (
         itemType={ByLawItemType.LandUse}
         labelKey="ZBL.ByLawItemType[LandUse]"
         order={ORDER}
+        operatorOrder={OPERATOR_ORDER}
         selectedColor={v => COLORS[v]}
         renderIcon={(v, selected) => <LandUseIcon value={v} selected={selected} />}
         disabledKey="ZBL.Editor.SelectLandUseFirst"

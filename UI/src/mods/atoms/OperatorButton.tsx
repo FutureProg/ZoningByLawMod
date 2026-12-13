@@ -84,7 +84,7 @@ export const OperatorButton = ({ operator, operators, onChange, disabled, disabl
             </Button>
             {labelFor ? (
                 <Portal>
-                    <div className={styles.label} style={{ left: labelFor.x + 'rem', top: labelFor.y + 'rem' }}>
+                    <div className={styles.label} style={{ left: labelFor.x + 'px', top: labelFor.y + 'px' }}>
                         {labelFor.text}
                     </div>
                 </Portal>
