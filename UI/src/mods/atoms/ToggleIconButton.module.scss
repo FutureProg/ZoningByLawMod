@@ -13,3 +13,9 @@
     width: 24rem;
     height: 24rem;
 }
+
+.fill {
+    flex: 1 1 0;
+    width: auto;
+    min-width: 32rem;
+}
