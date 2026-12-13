@@ -12,6 +12,19 @@ const COLORS: Record<number, string> = {
     [ByLawZoneType.Office]: '#A58BD6',
     [ByLawZoneType.Industrial]: '#E3C65A',
 };
+// Stroke-only 24x24 icons per land use.
+const ICON_PATHS: Record<number, string> = {
+    [ByLawZoneType.Residential]: 'M4 11l8-7 8 7M6 10v10h12V10M10 20v-6h4v6',
+    [ByLawZoneType.Commercial]: 'M5 9h14l-1 11H6L5 9zM9 9V7a3 3 0 016 0v2',
+    [ByLawZoneType.Office]: 'M6 21V4h12v17M3 21h18M9 8h2M13 8h2M9 12h2M13 12h2M10 21v-4h4v4',
+    [ByLawZoneType.Industrial]: 'M3 21V10l6 4v-4l6 4V5h4v16H3z',
+};
+const LandUseIcon = ({ value, selected }: { value: number; selected: boolean }) => (
+    <svg viewBox="0 0 24 24" className={styles.icon} fill="none" stroke={selected ? '#14202b' : '#F0FBFF'}
+        strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
+        <path d={ICON_PATHS[value] ?? ''} />
+    </svg>
+);
 const ORDER = [ByLawZoneType.Residential, ByLawZoneType.Commercial, ByLawZoneType.Office, ByLawZoneType.Industrial];
 
 export const LandUseSection = () => {
@@ -42,10 +55,11 @@ export const LandUseSection = () => {
                         key={o.value}
                         selected={selected.includes(o.value)}
                         selectedColor={COLORS[o.value]}
-                        src={o.image}
                         title={translate(o.label, o.label) ?? o.label}
                         onToggle={() => toggle(o.value)}
-                    />
+                    >
+                        <LandUseIcon value={o.value} selected={selected.includes(o.value)} />
+                    </ToggleIconButton>
                 ))}
                 {operators.length > 1 && enabled ? (
                     <>
