@@ -1,8 +1,6 @@
 import { useEffect, useState } from 'react';
 import { useLocalization } from 'cs2/l10n';
-import { Button, FOCUS_DISABLED } from 'cs2/ui';
-import { useByLawScope } from 'mods/hooks/useByLawItem';
-import { useDebouncedSend } from 'mods/hooks/useByLawItem';
+import { useByLawScope, useDebouncedSend } from 'mods/hooks/useByLawItem';
 import styles from './AnyNumberField.module.scss';
 
 type Props = {
@@ -13,15 +11,17 @@ type Props = {
     high: number;
     /** Which end of the range means "Any": the lowest value (e.g. a minimum) or the highest (e.g. a maximum). */
     anyAt: 'low' | 'high';
-    caption?: string;
+    /** Width in rem. */
+    width?: number;
     onChange: (value: number | null) => void;
 };
 
 /**
- * A whole-number field where one end of the range reads "Any". Arrows step by 1, and so does the mouse wheel while the field is focused (so scrolling the panel never changes it); the
- * value is sent after a short pause (every change recounts eligible buildings), and on blur/Enter.
+ * A plain whole-number input where one end of the range reads "Any". Arrow keys step by 1, and so does the
+ * mouse wheel while the field is focused (so scrolling the panel never changes it). The value is sent after a
+ * short pause (every change recounts eligible buildings) and on blur or Enter.
  */
-export const AnyNumberField = ({ value, low, high, anyAt, caption, onChange }: Props) => {
+export const AnyNumberField = ({ value, low, high, anyAt, width = 38, onChange }: Props) => {
     const { translate } = useLocalization();
     const anyText = translate('ZBL.Editor.Any', 'Any') ?? 'Any';
     const anyValue = anyAt == 'low' ? low : high;
@@ -52,22 +52,22 @@ export const AnyNumberField = ({ value, low, high, anyAt, caption, onChange }: P
         flush();
     };
 
+    const isAny = text === undefined && draft == anyValue;
     return (
-        <div className={styles.view} onWheel={e => { if (focused) step(e.deltaY < 0 ? 1 : -1); }}>
-            {caption ? <div className={styles.caption}>{caption}</div> : null}
-            <div className={styles.row}>
-                <Button focusKey={FOCUS_DISABLED} variant="icon" className={styles.stepper} onSelect={() => { step(-1); flush(); }}>−</Button>
-                <input
-                    className={styles.input}
-                    type="text"
-                    value={text ?? (draft == anyValue ? anyText : String(draft))}
-                    onFocus={() => { setFocused(true); setText(draft == anyValue ? '' : String(draft)); }}
-                    onChange={e => setText(e.target.value)}
-                    onBlur={() => { setFocused(false); commitText(); }}
-                    onKeyDown={e => { if (e.key == 'Enter') commitText(); }}
-                />
-                <Button focusKey={FOCUS_DISABLED} variant="icon" className={styles.stepper} onSelect={() => { step(1); flush(); }}>+</Button>
-            </div>
-        </div>
+        <input
+            className={isAny ? `${styles.input} ${styles.any}` : styles.input}
+            style={{ width: width + 'rem' }}
+            type="text"
+            value={text ?? (isAny ? anyText : String(draft))}
+            onFocus={() => { setFocused(true); setText(draft == anyValue ? '' : String(draft)); }}
+            onChange={e => setText(e.target.value)}
+            onBlur={() => { setFocused(false); commitText(); }}
+            onKeyDown={e => {
+                if (e.key == 'Enter') commitText();
+                else if (e.key == 'ArrowUp') step(1);
+                else if (e.key == 'ArrowDown') step(-1);
+            }}
+            onWheel={e => { if (focused) step(e.deltaY < 0 ? 1 : -1); }}
+        />
     );
 };
