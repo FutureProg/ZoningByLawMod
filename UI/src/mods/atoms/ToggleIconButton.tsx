@@ -9,14 +9,16 @@ type Props = {
     /** Icon image URL, or provide children instead. */
     src?: string;
     title?: string;
+    /** Stretch to share the available row width (still 32rem tall). */
+    fill?: boolean;
     children?: React.ReactNode;
 };
 
-export const ToggleIconButton = ({ selected, onToggle, selectedColor = 'rgba(255,255,255,0.6)', src, title, children }: Props) => (
+export const ToggleIconButton = ({ selected, onToggle, selectedColor = 'rgba(255,255,255,0.6)', src, title, fill, children }: Props) => (
     <Button
         focusKey={FOCUS_DISABLED}
         variant="icon"
-        className={styles.button}
+        className={fill ? `${styles.button} ${styles.fill}` : styles.button}
         style={{ backgroundColor: selected ? selectedColor : 'rgba(255,255,255,0.3)' }}
         aria-pressed={selected}
         title={title}
