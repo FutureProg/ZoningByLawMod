@@ -2,6 +2,7 @@ import { useCallback, useEffect, useMemo, useRef } from 'react';
 import { useValue } from 'cs2/api';
 import {
     byLawFields$,
+    selectedByLaw$,
     FieldDataBase,
     selectedByLawData$,
     setByLawItemPropertyOperator,
@@ -12,6 +13,8 @@ import { BOUNDS_VALUE_DISABLED, ByLawItem, ByLawItemType, ByLawPropertyOperator 
 
 /** Debounce delay for values that trigger an eligible-building recount on the game side. */
 export const VALUE_SEND_DEBOUNCE_MS = 250;
+/** How long an unacknowledged enable/disable is trusted before falling back to the bound state. */
+const PENDING_TOGGLE_TIMEOUT_MS = 2000;
 
 export interface UseByLawItem {
     /** True when the by-law currently has a constraint of this type. */
@@ -50,17 +53,44 @@ export const useByLawItem = (type: ByLawItemType): UseByLawItem => {
         return fields.find(f => f.Key == key)?.Value;
     }, [fields, type]);
 
-    const enabled = item != undefined;
-    // Refs so the callbacks stay stable and don't toggle based on a stale render.
+    const boundEnabled = item != undefined;
+    // Enable/disable toggles are acknowledged asynchronously through the bindings. Until then the pending
+    // state is remembered here, so an unrelated re-render can't make us toggle a second time.
+    const pendingRef = useRef<boolean | undefined>(undefined);
+    const pendingTimer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
+    const clearPending = useCallback(() => {
+        pendingRef.current = undefined;
+        if (pendingTimer.current !== undefined) {
+            clearTimeout(pendingTimer.current);
+            pendingTimer.current = undefined;
+        }
+    }, []);
+    const setPending = useCallback((value: boolean) => {
+        pendingRef.current = value;
+        if (pendingTimer.current !== undefined) clearTimeout(pendingTimer.current);
+        // Safety net in case the toggle was never applied, so we don't get stuck on a stale guess.
+        pendingTimer.current = setTimeout(clearPending, PENDING_TOGGLE_TIMEOUT_MS);
+    }, [clearPending]);
+
+    if (pendingRef.current !== undefined && pendingRef.current === boundEnabled) {
+        clearPending(); // acknowledged
+    }
+    const enabled = pendingRef.current ?? boundEnabled;
     const enabledRef = useRef(enabled);
     enabledRef.current = enabled;
+
+    // A different by-law invalidates any pending toggle.
+    const selectedByLaw = useValue(selectedByLaw$);
+    useEffect(() => clearPending, [selectedByLaw.index, selectedByLaw.version, clearPending]);
+    useEffect(() => clearPending, [clearPending]);
 
     const disable = useCallback(() => {
         if (enabledRef.current) {
             toggleByLawItemEnabled(type);
             enabledRef.current = false;
+            setPending(false);
         }
-    }, [type]);
+    }, [type, setPending]);
 
     const setValue = useCallback((values: number[]) => {
         if (isRangeType(type) && values.length >= 2
@@ -71,9 +101,10 @@ export const useByLawItem = (type: ByLawItemType): UseByLawItem => {
         if (!enabledRef.current) {
             toggleByLawItemEnabled(type);
             enabledRef.current = true;
+            setPending(true);
         }
         setByLawItemValue(ByLawItemType[type], values);
-    }, [type, disable]);
+    }, [type, disable, setPending]);
 
     const setOperator = useCallback((operator: ByLawPropertyOperator) => {
         setByLawItemPropertyOperator(ByLawItemType[type], operator);

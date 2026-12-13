@@ -88,12 +88,12 @@ export const ByLawEditorView = ({ searchQuery, selectedByLaw } : _Props) => {
         )
         , [items, fieldData]);
     
-    let types = Object.keys(ByLawItemType)
-        .filter((key) => isNaN(Number(key)) && key != 'None')
-        .map((key) => [key, key.split(/(?<![A-Z])(?=[A-Z])/).join(' ')] as [keyof typeof ByLawItemType, string])
-        .filter(([key, readableName]) => searchQuery && readableName ? readableName.toUpperCase().indexOf(searchQuery.toUpperCase()) >= 0 : true);
+    const readableName = (key: string) => (key == 'Uses' ? 'LandUse' : key).split(/(?<![A-Z])(?=[A-Z])/).join(' ');
     let listItems = Object.entries(fieldData)
         .filter(([key]) => key != 'Uses' && key != 'LandUse') // Edited in LandUseSection
+        .filter(([key, field]) => !searchQuery
+            || readableName(key).toUpperCase().indexOf(searchQuery.toUpperCase()) >= 0
+            || (translate(field.label, field.label) ?? '').toUpperCase().indexOf(searchQuery.toUpperCase()) >= 0)
         // .filter(([key, readableName]) => key != 'AssetPack') // TODO: Remove when AssetPacks are ready
         .map(([key, field], idx) => {
             const itemType = key == 'Uses' ? ByLawItemType.LandUse : ByLawItemType[key as keyof typeof ByLawItemType];
