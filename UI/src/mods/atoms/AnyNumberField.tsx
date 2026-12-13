@@ -18,7 +18,7 @@ type Props = {
 };
 
 /**
- * A whole-number field where one end of the range reads "Any". Arrows and the mouse wheel step by 1; the
+ * A whole-number field where one end of the range reads "Any". Arrows step by 1, and so does the mouse wheel while the field is focused (so scrolling the panel never changes it); the
  * value is sent after a short pause (every change recounts eligible buildings), and on blur/Enter.
  */
 export const AnyNumberField = ({ value, low, high, anyAt, caption, onChange }: Props) => {
@@ -30,6 +30,7 @@ export const AnyNumberField = ({ value, low, high, anyAt, caption, onChange }: P
 
     const [draft, setDraft] = useState<number>(toNumber(value));
     const [text, setText] = useState<string | undefined>(undefined);
+    const [focused, setFocused] = useState(false);
     useEffect(() => { setDraft(toNumber(value)); setText(undefined); }, [value, anyValue]);
 
     const { schedule, flush } = useDebouncedSend<number | null>(onChange, useByLawScope());
@@ -52,7 +53,7 @@ export const AnyNumberField = ({ value, low, high, anyAt, caption, onChange }: P
     };
 
     return (
-        <div className={styles.view} onWheel={e => { step(e.deltaY < 0 ? 1 : -1); }}>
+        <div className={styles.view} onWheel={e => { if (focused) step(e.deltaY < 0 ? 1 : -1); }}>
             {caption ? <div className={styles.caption}>{caption}</div> : null}
             <div className={styles.row}>
                 <Button focusKey={FOCUS_DISABLED} variant="icon" className={styles.stepper} onSelect={() => { step(-1); flush(); }}>−</Button>
@@ -60,9 +61,9 @@ export const AnyNumberField = ({ value, low, high, anyAt, caption, onChange }: P
                     className={styles.input}
                     type="text"
                     value={text ?? (draft == anyValue ? anyText : String(draft))}
-                    onFocus={() => setText(draft == anyValue ? '' : String(draft))}
+                    onFocus={() => { setFocused(true); setText(draft == anyValue ? '' : String(draft)); }}
                     onChange={e => setText(e.target.value)}
-                    onBlur={commitText}
+                    onBlur={() => { setFocused(false); commitText(); }}
                     onKeyDown={e => { if (e.key == 'Enter') commitText(); }}
                 />
                 <Button focusKey={FOCUS_DISABLED} variant="icon" className={styles.stepper} onSelect={() => { step(1); flush(); }}>+</Button>
