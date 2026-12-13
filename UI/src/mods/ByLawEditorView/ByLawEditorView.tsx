@@ -87,17 +87,17 @@ export const ByLawEditorView = ({ searchQuery, selectedByLaw } : _Props) => {
         )
         , [items, fieldData]);
     
-    let types = Object.keys(ByLawItemType)
-        .filter((key) => isNaN(Number(key)) && key != 'None')
-        .map((key) => [key, key.split(/(?<![A-Z])(?=[A-Z])/).join(' ')] as [keyof typeof ByLawItemType, string])
-        .filter(([key, readableName]) => searchQuery && readableName ? readableName.toUpperCase().indexOf(searchQuery.toUpperCase()) >= 0 : true);
+    const readableName = (key: string) => (key == 'Uses' ? 'LandUse' : key).split(/(?<![A-Z])(?=[A-Z])/).join(' ');
     let listItems = Object.entries(fieldData)
+        .filter(([key, field]) => !searchQuery
+            || readableName(key).toUpperCase().indexOf(searchQuery.toUpperCase()) >= 0
+            || (translate(field.label, field.label) ?? '').toUpperCase().indexOf(searchQuery.toUpperCase()) >= 0)
         // .filter(([key, readableName]) => key != 'AssetPack') // TODO: Remove when AssetPacks are ready
-        .map(([key, field], idx) => {
+        .map(([key, field]) => {
             const itemType = key == 'Uses' ? ByLawItemType.LandUse : ByLawItemType[key as keyof typeof ByLawItemType];
             return (
                 <ConstraintListItem
-                    key={idx}
+                    key={key}
                     fieldData={field}
                     itemType={itemType}
                     value={itemMap[key == 'Uses'? 'LandUse' : key] || undefined}
@@ -109,36 +109,45 @@ export const ByLawEditorView = ({ searchQuery, selectedByLaw } : _Props) => {
     if (selectedByLaw.index <= 0 || byLawData.blocks == null) {
         return (<></>);
     }
+    const matches = (...labels: string[]) => !searchQuery || labels.some(l => l.toUpperCase().indexOf(searchQuery.toUpperCase()) >= 0);
+    const otherTitle = translate("ZBL.Editor.OtherConstraints", "Other constraints");
     return (
         <Scrollable className={styles.view} vertical trackVisibility='always'>
-            <div className={classNames(styles.nameItem, { [styles.invisible]: searchQuery ? "NAME".indexOf(searchQuery.toUpperCase()) < 0 : false })}>
-                <label>{translate("ZBL.ByLawItemType[Name]")}</label>
-                <input
-                    type={'text'}
-                    value={_byLawName}
-                    className={classNames(TextInputTheme.input, styles.textBox)}
-                    onChange={({ target }) => set_ByLawName(target.value)}
-                    onBlur={onNameChange}
-                />
-            </div>
-            <div className={classNames(styles.colorItem, { [styles.invisible]: searchQuery ? "COLOR".indexOf(searchQuery.toUpperCase()) < 0 || "COLOUR".indexOf(searchQuery.toUpperCase()) < 0 : false })}>
-                <label>{translate("ZBL.ByLawItemType[Color]")}</label>
-                <div>
-                    <VanillaComponentResolver.instance.ColorField
-                        value={byLawColor[0]}
-                        onChange={onColorChange}
-                        className={styles.colorButton}
-                    />
+            <div className={styles.sections}>
+                <div className={classNames(styles.section, { [styles.invisible]: !matches("Name") })}>
+                    <label className={styles.sectionLabel}>{translate("ZBL.ByLawItemType[Name]")}</label>
                     <input
                         type={'text'}
-                        value={colorText}
+                        value={_byLawName}
                         className={classNames(TextInputTheme.input, styles.textBox)}
-                        onChange={({ target }) => setColorText(target.value)}
-                        onBlur={onColorChangeHex}
+                        onChange={({ target }) => set_ByLawName(target.value)}
+                        onBlur={onNameChange}
                     />
                 </div>
+                <div className={classNames(styles.section, { [styles.invisible]: !matches("Color", "Colour") })}>
+                    <label className={styles.sectionLabel}>{translate("ZBL.ByLawItemType[Color]")}</label>
+                    <div className={styles.colorRow}>
+                        <VanillaComponentResolver.instance.ColorField
+                            value={byLawColor[0]}
+                            onChange={onColorChange}
+                            className={styles.colorButton}
+                        />
+                        <input
+                            type={'text'}
+                            value={colorText}
+                            className={classNames(TextInputTheme.input, styles.textBox)}
+                            onChange={({ target }) => setColorText(target.value)}
+                            onBlur={onColorChangeHex}
+                        />
+                    </div>
+                </div>
+                <div className={classNames(styles.section, styles.stacked)}>
+                    <div className={styles.sectionHeading}>{otherTitle}</div>
+                    <div className={styles.constraintList}>
+                        {listItems}
+                    </div>
+                </div>
             </div>
-            {listItems}
         </Scrollable>
     )
 }

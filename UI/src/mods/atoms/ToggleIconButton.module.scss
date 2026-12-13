@@ -1,0 +1,15 @@
+.button {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+    width: 32rem;
+    height: 32rem;
+    padding: 0;
+    border-radius: 4rem;
+}
+
+.icon {
+    width: 24rem;
+    height: 24rem;
+}

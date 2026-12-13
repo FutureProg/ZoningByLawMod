@@ -34,6 +34,7 @@
     "ZBL.ByLawItemType[NoisePollutionLevel]": "Noise Pollution Level",
     "ZBL.ByLawItemType[Name]": "Name",
     "ZBL.ByLawItemType[Color]": "Colour",
+    "ZBL.Editor.OtherConstraints": "Other constraints",
     "ZBL.ByLawItemType[AssetPack]": "Asset Pack",
     "ZBL.ByLawItemType[Density]": "Density",
     "ZBL.ByLawItemType[Theme]": "Theme",
