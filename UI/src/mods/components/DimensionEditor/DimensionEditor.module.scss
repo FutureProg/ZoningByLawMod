@@ -1,0 +1,35 @@
+.view {
+    display: flex;
+    flex-direction: column;
+    margin-bottom: 16rem;
+}
+.tabs {
+    display: flex;
+    flex-direction: row;
+    margin-bottom: 10rem;
+
+    > * + * {
+        margin-left: 6rem;
+    }
+}
+.tab {
+    flex: 1;
+    padding: 6rem 10rem;
+    border-radius: 4rem;
+    background-color: rgba(255, 255, 255, 0.12);
+    color: inherit;
+
+    &:hover {
+        background-color: rgba(255, 255, 255, 0.3);
+    }
+    &[disabled] {
+        opacity: 0.4;
+    }
+}
+.active, .active:hover {
+    background-color: #1e83aa;
+}
+.body {
+    display: flex;
+    flex-direction: column;
+}
