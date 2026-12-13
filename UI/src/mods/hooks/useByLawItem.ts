@@ -12,6 +12,12 @@ import {
 import { registerPendingEditFlush } from './pendingEdits';
 import { BOUNDS_VALUE_DISABLED, ByLawItem, ByLawItemType, ByLawPropertyOperator } from 'mods/types';
 
+/** Identifies the selected by-law (index:version); pass it as the scope for useDebouncedSend. */
+export const useByLawScope = () => {
+    const selectedByLaw = useValue(selectedByLaw$);
+    return `${selectedByLaw.index}:${selectedByLaw.version}`;
+};
+
 /** Debounce delay for values that trigger an eligible-building recount on the game side. */
 export const VALUE_SEND_DEBOUNCE_MS = 250;
 /** How long an unacknowledged enable/disable is trusted before falling back to the bound state. */

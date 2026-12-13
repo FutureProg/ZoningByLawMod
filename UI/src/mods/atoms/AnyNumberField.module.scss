@@ -1,0 +1,45 @@
+@use '../base.scss' as _base;
+
+.view {
+    display: flex;
+    flex-direction: column;
+    flex: 1;
+}
+.caption {
+    font-size: 12rem;
+    margin-bottom: 3rem;
+    opacity: 0.8;
+}
+.row {
+    display: flex;
+    flex-direction: row;
+    align-items: center;
+}
+.input {
+    @include _base.textInputBasic();
+    flex: 1;
+    width: 0;
+    height: 32rem;
+    box-sizing: border-box;
+    text-align: center;
+    border-radius: 0;
+}
+.stepper {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+    width: 28rem;
+    height: 32rem;
+    padding: 0;
+    background-color: rgba(255, 255, 255, 0.12);
+    &:hover {
+        background-color: rgba(255, 255, 255, 0.3);
+    }
+    &:first-child {
+        border-radius: 4rem 0 0 4rem;
+    }
+    &:last-child {
+        border-radius: 0 4rem 4rem 0;
+    }
+}

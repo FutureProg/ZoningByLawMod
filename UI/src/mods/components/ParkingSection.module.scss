@@ -1,0 +1,21 @@
+.view {
+    display: flex;
+    flex-direction: row;
+    align-items: flex-end;
+    margin-bottom: 16rem;
+    margin-top: 14rem;
+}
+.label {
+    width: 76rem;
+    flex-shrink: 0;
+    padding-bottom: 6rem;
+}
+.fields {
+    display: flex;
+    flex: 1;
+    flex-direction: row;
+
+    > * + * {
+        margin-left: 10rem;
+    }
+}
