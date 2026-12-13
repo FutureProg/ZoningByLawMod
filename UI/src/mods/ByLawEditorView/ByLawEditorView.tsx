@@ -11,6 +11,7 @@ import { VanillaComponentResolver } from 'vanillacomponentresolver';
 import { Color, Entity } from 'cs2/bindings';
 import * as utils from 'mods/utils';
 import { useLocalization } from 'cs2/l10n';
+import { LandUseSection } from 'mods/components/LandUseSection';
 
 interface _Props {
     searchQuery?: string;
@@ -92,6 +93,7 @@ export const ByLawEditorView = ({ searchQuery, selectedByLaw } : _Props) => {
         .map((key) => [key, key.split(/(?<![A-Z])(?=[A-Z])/).join(' ')] as [keyof typeof ByLawItemType, string])
         .filter(([key, readableName]) => searchQuery && readableName ? readableName.toUpperCase().indexOf(searchQuery.toUpperCase()) >= 0 : true);
     let listItems = Object.entries(fieldData)
+        .filter(([key]) => key != 'Uses' && key != 'LandUse') // Edited in LandUseSection
         // .filter(([key, readableName]) => key != 'AssetPack') // TODO: Remove when AssetPacks are ready
         .map(([key, field], idx) => {
             const itemType = key == 'Uses' ? ByLawItemType.LandUse : ByLawItemType[key as keyof typeof ByLawItemType];
@@ -141,6 +143,7 @@ export const ByLawEditorView = ({ searchQuery, selectedByLaw } : _Props) => {
                         />
                     </div>
                 </div>
+                {matches("Land Use") ? <LandUseSection /> : null}
                 <div className={styles.section}>
                     <div className={styles.sectionHeading}>{otherTitle}</div>
                     <div className={styles.constraintList}>
