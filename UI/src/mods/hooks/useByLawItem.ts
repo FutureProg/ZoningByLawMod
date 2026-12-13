@@ -9,6 +9,7 @@ import {
     setByLawItemValue,
     toggleByLawItemEnabled,
 } from 'mods/bindings';
+import { registerPendingEditFlush } from './pendingEdits';
 import { BOUNDS_VALUE_DISABLED, ByLawItem, ByLawItemType, ByLawPropertyOperator } from 'mods/types';
 
 /** Debounce delay for values that trigger an eligible-building recount on the game side. */
@@ -125,8 +126,11 @@ export const useByLawItem = (type: ByLawItemType): UseByLawItem => {
  * eligible buildings, so dragging controls shouldn't send on every tick.
  *
  * `scope` identifies the by-law the value is for (e.g. `${selectedByLaw.index}:${selectedByLaw.version}`).
- * The game's setters always act on the current selection and can't target another by-law, so a value
- * queued for one by-law is DROPPED, not sent, if the selection has changed by the time it would go out.
+ * The game's setters always act on the current selection and can't target another by-law. So queued values
+ * are flushed BEFORE the selection changes: every instance registers with flushPendingByLawEdits(), which
+ * the selection-changing triggers in bindings.ts call first. As a safety net (e.g. the game itself changed
+ * the selection), a value whose scope no longer matches at flush time is DROPPED rather than sent to the
+ * wrong by-law.
  */
 export const useDebouncedSend = <T,>(send: (value: T) => void, scope: string, delayMs: number = VALUE_SEND_DEBOUNCE_MS) => {
     const sendRef = useRef(send);
@@ -157,6 +161,9 @@ export const useDebouncedSend = <T,>(send: (value: T) => void, scope: string, de
         cancelTimer();
         timer.current = setTimeout(flush, delayMs);
     }, [delayMs, flush, cancelTimer]);
+
+    // Let flushPendingByLawEdits() reach this instance.
+    useEffect(() => registerPendingEditFlush(flush), [flush]);
 
     // Don't lose a pending value if the control goes away (flush still drops it if the selection changed).
     // Declared before the drop effect so, on unmount, it runs first.
