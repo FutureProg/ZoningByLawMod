@@ -143,7 +143,7 @@ export const ByLawEditorView = ({ searchQuery, selectedByLaw } : _Props) => {
                         />
                     </div>
                 </div>
-                {matches("Land Use") ? <LandUseSection /> : null}
+                {matches("Land Use", translate("ZBL.ByLawItemType[LandUse]") ?? "") ? <LandUseSection /> : null}
                 <div className={classNames(styles.section, styles.stacked)}>
                     <div className={styles.sectionHeading}>{otherTitle}</div>
                     <div className={styles.constraintList}>

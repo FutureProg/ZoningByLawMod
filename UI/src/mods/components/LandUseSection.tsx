@@ -2,6 +2,7 @@ import { useLocalization } from 'cs2/l10n';
 import { ToggleIconButton } from 'mods/atoms/ToggleIconButton';
 import { OperatorButton } from 'mods/atoms/OperatorButton';
 import { useByLawItem } from 'mods/hooks/useByLawItem';
+import { orderOperators, usePendingSelection } from 'mods/hooks/toggleRowHelpers';
 import { ByLawItemType, ByLawPropertyOperator, ByLawZoneType } from 'mods/types';
 import styles from './LandUseSection.module.scss';
 
@@ -25,6 +26,8 @@ const LandUseIcon = ({ value, selected }: { value: number; selected: boolean }) 
         <path d={ICON_PATHS[value] ?? ''} />
     </svg>
 );
+// Operator cycle order: intended preference, not the order the game lists them in.
+const OPERATOR_ORDER = [ByLawPropertyOperator.AtLeastOne, ByLawPropertyOperator.OnlyOneOf, ByLawPropertyOperator.IsNot, ByLawPropertyOperator.Is];
 const ORDER = [ByLawZoneType.Residential, ByLawZoneType.Commercial, ByLawZoneType.Office, ByLawZoneType.Industrial];
 
 export const LandUseSection = () => {
@@ -32,13 +35,15 @@ export const LandUseSection = () => {
     const { enabled, item, fieldData, setValue, setOperator, disable } = useByLawItem(ByLawItemType.LandUse);
 
     const raw = (fieldData as any)?.value;
-    const selected: number[] = !enabled ? [] : Array.isArray(raw) ? raw : raw != null ? [raw] : [];
+    const bound: number[] = !enabled ? [] : Array.isArray(raw) ? raw : raw != null ? [raw] : [];
+    const { selection: selected, apply } = usePendingSelection(bound);
     const options = [...(fieldData?.options ?? [])]
         .sort((a, b) => ORDER.indexOf(a.value) - ORDER.indexOf(b.value));
-    const operators = (fieldData?.operatorOptions ?? []).map(o => o.value);
+    const operators = orderOperators((fieldData?.operatorOptions ?? []).map(o => o.value), OPERATOR_ORDER);
 
     const toggle = (value: number) => {
         const next = selected.includes(value) ? selected.filter(v => v != value) : [...selected, value];
+        apply(next);
         if (next.length == 0) {
             disable();
         } else {
