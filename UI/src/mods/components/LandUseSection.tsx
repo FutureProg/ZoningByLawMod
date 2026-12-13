@@ -61,12 +61,14 @@ export const LandUseSection = () => {
                         <LandUseIcon value={o.value} selected={selected.includes(o.value)} />
                     </ToggleIconButton>
                 ))}
-                {operators.length > 1 && enabled ? (
+                {operators.length > 1 ? (
                     <>
                         <div className={styles.divider} />
                         <OperatorButton
-                            operator={item?.propertyOperator ?? fieldData!.selectedOperator}
+                            operator={(enabled ? item?.propertyOperator : undefined) ?? fieldData?.selectedOperator ?? operators[0]}
                             operators={operators}
+                            disabled={!enabled}
+                            disabledTitle={translate('ZBL.Editor.SelectLandUseFirst', 'Select a land use first') ?? undefined}
                             onChange={(op: ByLawPropertyOperator) => setOperator(op)}
                         />
                     </>

@@ -47,9 +47,13 @@ type Props = {
     /** Operators the field allows, in cycle order. */
     operators: ByLawPropertyOperator[];
     onChange: (operator: ByLawPropertyOperator) => void;
+    /** Shown dimmed and inert, e.g. when the constraint isn't active yet. */
+    disabled?: boolean;
+    /** Hover title / aria-label used while disabled. */
+    disabledTitle?: string;
 };
 
-export const OperatorButton = ({ operator, operators, onChange }: Props) => {
+export const OperatorButton = ({ operator, operators, onChange, disabled, disabledTitle }: Props) => {
     const { translate } = useLocalization();
     const ref = useRef<HTMLDivElement>(null);
     const [labelFor, setLabelFor] = useState<{ text: string; x: number; y: number } | undefined>();
@@ -57,10 +61,10 @@ export const OperatorButton = ({ operator, operators, onChange }: Props) => {
     useEffect(() => () => { if (timer.current) clearTimeout(timer.current); }, []);
 
     const nameOf = (op: ByLawPropertyOperator) => translate(`ZBL.PropertyOperator[${ByLawPropertyOperator[op]}]`) ?? ByLawPropertyOperator[op];
-    const current = nameOf(operator);
+    const current = disabled && disabledTitle ? `${nameOf(operator)} (${disabledTitle})` : nameOf(operator);
 
     const onClick = () => {
-        if (operators.length < 2) return;
+        if (disabled || operators.length < 2) return;
         const idx = operators.indexOf(operator);
         const next = operators[(idx + 1) % operators.length];
         onChange(next);
@@ -74,8 +78,8 @@ export const OperatorButton = ({ operator, operators, onChange }: Props) => {
 
     return (
         <div ref={ref} className={styles.wrapper}>
-            <Button focusKey={FOCUS_DISABLED} variant="icon" className={styles.button}
-                title={current} aria-label={current} onSelect={onClick}>
+            <Button focusKey={FOCUS_DISABLED} variant="icon" className={disabled ? `${styles.button} ${styles.disabled}` : styles.button}
+                title={current} aria-label={current} disabled={disabled} onSelect={onClick}>
                 <Venn operator={operator} />
             </Button>
             {labelFor ? (
