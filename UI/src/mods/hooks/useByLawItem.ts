@@ -53,10 +53,16 @@ export const useByLawItem = (type: ByLawItemType): UseByLawItem => {
         return fields.find(f => f.Key == key)?.Value;
     }, [fields, type]);
 
+    const selectedByLaw = useValue(selectedByLaw$);
+    const scope = `${selectedByLaw.index}:${selectedByLaw.version}`;
+    const scopeRef = useRef(scope);
+    scopeRef.current = scope;
+
     const boundEnabled = item != undefined;
     // Enable/disable toggles are acknowledged asynchronously through the bindings. Until then the pending
     // state is remembered here, so an unrelated re-render can't make us toggle a second time.
-    const pendingRef = useRef<boolean | undefined>(undefined);
+    // It also records which by-law it was made on, so it never applies to a different selection.
+    const pendingRef = useRef<{ value: boolean; scope: string } | undefined>(undefined);
     const pendingTimer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
     const clearPending = useCallback(() => {
         pendingRef.current = undefined;
@@ -66,22 +72,22 @@ export const useByLawItem = (type: ByLawItemType): UseByLawItem => {
         }
     }, []);
     const setPending = useCallback((value: boolean) => {
-        pendingRef.current = value;
+        pendingRef.current = { value, scope: scopeRef.current };
         if (pendingTimer.current !== undefined) clearTimeout(pendingTimer.current);
         // Safety net in case the toggle was never applied, so we don't get stuck on a stale guess.
         pendingTimer.current = setTimeout(clearPending, PENDING_TOGGLE_TIMEOUT_MS);
     }, [clearPending]);
 
-    if (pendingRef.current !== undefined && pendingRef.current === boundEnabled) {
-        clearPending(); // acknowledged
+    if (pendingRef.current !== undefined
+        && (pendingRef.current.scope !== scope || pendingRef.current.value === boundEnabled)) {
+        clearPending(); // acknowledged, or made on another by-law
     }
-    const enabled = pendingRef.current ?? boundEnabled;
+    const enabled = pendingRef.current?.value ?? boundEnabled;
     const enabledRef = useRef(enabled);
     enabledRef.current = enabled;
 
-    // A different by-law invalidates any pending toggle.
-    const selectedByLaw = useValue(selectedByLaw$);
-    useEffect(() => clearPending, [selectedByLaw.index, selectedByLaw.version, clearPending]);
+    // Extra cleanup when the selection changes (the render above already ignores a pending toggle from another by-law).
+    useEffect(() => clearPending, [scope, clearPending]);
     useEffect(() => clearPending, [clearPending]);
 
     const disable = useCallback(() => {
@@ -117,35 +123,50 @@ export const useByLawItem = (type: ByLawItemType): UseByLawItem => {
  * Returns a function that sends a value after VALUE_SEND_DEBOUNCE_MS of quiet, plus a flush function
  * to call on release/blur so the final value goes out immediately. Every SetFieldValue recounts the
  * eligible buildings, so dragging controls shouldn't send on every tick.
+ *
+ * `scope` identifies the by-law the value is for (e.g. `${selectedByLaw.index}:${selectedByLaw.version}`).
+ * The game's setters always act on the current selection and can't target another by-law, so a value
+ * queued for one by-law is DROPPED, not sent, if the selection has changed by the time it would go out.
  */
-export const useDebouncedSend = <T,>(send: (value: T) => void, delayMs: number = VALUE_SEND_DEBOUNCE_MS) => {
+export const useDebouncedSend = <T,>(send: (value: T) => void, scope: string, delayMs: number = VALUE_SEND_DEBOUNCE_MS) => {
     const sendRef = useRef(send);
     sendRef.current = send;
+    const scopeRef = useRef(scope);
+    scopeRef.current = scope;
     const timer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
-    const pending = useRef<{ value: T } | undefined>(undefined);
+    const pending = useRef<{ value: T; scope: string } | undefined>(undefined);
 
-    const flush = useCallback(() => {
+    const cancelTimer = useCallback(() => {
         if (timer.current !== undefined) {
             clearTimeout(timer.current);
             timer.current = undefined;
         }
-        if (pending.current) {
-            const { value } = pending.current;
-            pending.current = undefined;
-            sendRef.current(value);
-        }
     }, []);
 
-    const schedule = useCallback((value: T) => {
-        pending.current = { value };
-        if (timer.current !== undefined) {
-            clearTimeout(timer.current);
+    const flush = useCallback(() => {
+        cancelTimer();
+        const queued = pending.current;
+        pending.current = undefined;
+        if (queued && queued.scope === scopeRef.current) {
+            sendRef.current(queued.value);
         }
-        timer.current = setTimeout(flush, delayMs);
-    }, [delayMs, flush]);
+    }, [cancelTimer]);
 
-    // Don't lose a pending value if the control goes away.
+    const schedule = useCallback((value: T) => {
+        pending.current = { value, scope: scopeRef.current };
+        cancelTimer();
+        timer.current = setTimeout(flush, delayMs);
+    }, [delayMs, flush, cancelTimer]);
+
+    // Don't lose a pending value if the control goes away (flush still drops it if the selection changed).
+    // Declared before the drop effect so, on unmount, it runs first.
     useEffect(() => flush, [flush]);
+
+    // Selection changed: drop anything queued for the previous by-law.
+    useEffect(() => () => {
+        cancelTimer();
+        pending.current = undefined;
+    }, [scope, cancelTimer]);
 
     return { schedule, flush };
 };
