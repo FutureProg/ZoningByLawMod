@@ -143,8 +143,12 @@ export const ByLawEditorView = ({ searchQuery, selectedByLaw } : _Props) => {
                         />
                     </div>
                 </div>
+<<<<<<< HEAD
                 {matches("Land Use") ? <LandUseSection /> : null}
                 <div className={styles.section}>
+=======
+                <div className={classNames(styles.section, styles.stacked)}>
+>>>>>>> editor-redesign/1-foundation
                     <div className={styles.sectionHeading}>{otherTitle}</div>
                     <div className={styles.constraintList}>
                         {listItems}
