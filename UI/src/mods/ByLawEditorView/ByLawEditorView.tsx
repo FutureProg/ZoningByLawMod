@@ -95,11 +95,11 @@ export const ByLawEditorView = ({ searchQuery, selectedByLaw } : _Props) => {
             || readableName(key).toUpperCase().indexOf(searchQuery.toUpperCase()) >= 0
             || (translate(field.label, field.label) ?? '').toUpperCase().indexOf(searchQuery.toUpperCase()) >= 0)
         // .filter(([key, readableName]) => key != 'AssetPack') // TODO: Remove when AssetPacks are ready
-        .map(([key, field], idx) => {
+        .map(([key, field]) => {
             const itemType = key == 'Uses' ? ByLawItemType.LandUse : ByLawItemType[key as keyof typeof ByLawItemType];
             return (
                 <ConstraintListItem
-                    key={idx}
+                    key={key}
                     fieldData={field}
                     itemType={itemType}
                     value={itemMap[key == 'Uses'? 'LandUse' : key] || undefined}
