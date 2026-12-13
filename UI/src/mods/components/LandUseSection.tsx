@@ -40,7 +40,6 @@ export const LandUseSection = () => {
                 {options.map(o => (
                     <ToggleIconButton
                         key={o.value}
-                        fill
                         selected={selected.includes(o.value)}
                         selectedColor={COLORS[o.value]}
                         src={o.image}
