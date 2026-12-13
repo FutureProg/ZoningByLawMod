@@ -9,37 +9,45 @@
     padding: 4rem;
 }
 
-.colorItem, .nameItem, .buildingCountItem {
-    @include _base.panelListItem();
+// Sections are separated by spacing only, with no per-row background cards.
+.sections {
     display: flex;
-    flex-direction: row;
-    align-items: center;
-    justify-content: space-between;
-    padding-top: 6rem;
-    padding-bottom: 6rem;
-    background-color: rgba(0,0,0,0.4);
-
-    &.invisible {
-      display: none;  
-    }
-
-    &:hover {
-        background-color: rgba(0,0,0,0.4);
-    }    
-
-    label {
-        flex: 0.3 0;
-    }    
+    flex-direction: column;
+    padding: 12rem 16rem;
 }
 
-.colorItem > div {
+.section {
     display: flex;
-    flex: 1;
+    flex-direction: column;
+    margin-bottom: 16rem;
+
+    &.invisible {
+        display: none;
+    }
+}
+
+.sectionLabel {
+    margin-bottom: 6rem;
+}
+
+.sectionHeading {
+    margin-bottom: 8rem;
+    font-weight: bold;
+    color: var(--textColor);
+}
+
+.constraintList {
+    display: flex;
+    flex-direction: column;
+}
+
+.colorRow {
+    display: flex;
     flex-direction: row;
     align-items: center;
 
     .textBox {
-        flex: 0 1;
+        flex: 1;
     }
 
     .colorButton {
@@ -53,7 +61,7 @@
         }
         &:hover > div {
             border-color: rgba(255,255, 255, 1);
-        }        
+        }
     }
 }
 
