@@ -82,7 +82,7 @@
 .cellInner {
     width: 100%;
     height: 100%;
-    background-color: rgba(255, 255, 255, 0.7);
+    background-color: rgba(255, 255, 255, 0.10);
 }
 // Lots are anchored at the bottom-left of the grid, the front of the parcel is the bottom edge.
 .largest, .smallest {
@@ -90,12 +90,57 @@
     left: 8rem;
     bottom: 8rem;
     box-sizing: border-box;
-    border: 1.5rem dashed #141b22;
-    border-radius: 4rem;
+    border-width: 1.5rem;
+    border-style: dashed;
+    border-radius: 2rem;
 }
 .largest {
-    background-color: #2FFF001A;
+    background-color: rgba(227, 198, 90, 0.28);
+    border-color: #E3C65A;
 }
 .smallest {
-    background-color: #0080FF2E;
+    background-color: rgba(30, 131, 170, 0.75);
+    border-color: #ffffff;
+}
+// Draggable grips on the lot edges: a transparent hit area around a small white bar.
+.gripHit {
+    position: absolute;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+}
+.gripBar {
+    background-color: #ffffff;
+    border-radius: 3rem;
+    box-shadow: 0 0 0 1rem rgba(20, 27, 34, 0.7);
+}
+.legend {
+    display: flex;
+    flex-direction: row;
+    flex-wrap: wrap;
+    justify-content: center;
+    margin-top: 6rem;
+}
+.legendItem {
+    display: flex;
+    flex-direction: row;
+    align-items: center;
+    margin: 2rem 8rem;
+    font-size: 11rem;
+    color: rgba(255, 255, 255, 0.85);
+}
+.swatchLargest, .swatchSmallest {
+    width: 12rem;
+    height: 12rem;
+    margin-right: 5rem;
+    box-sizing: border-box;
+    border-radius: 2rem;
+}
+.swatchLargest {
+    background-color: rgba(227, 198, 90, 0.6);
+    border: 1rem solid #E3C65A;
+}
+.swatchSmallest {
+    background-color: rgba(30, 131, 170, 0.9);
+    border: 1rem solid #ffffff;
 }

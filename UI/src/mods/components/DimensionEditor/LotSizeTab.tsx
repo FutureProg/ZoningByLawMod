@@ -1,3 +1,4 @@
+import { useEffect, useRef, useState } from 'react';
 import { useLocalization } from 'cs2/l10n';
 import { AnyNumberField } from 'mods/atoms/AnyNumberField';
 import { useByLawItem } from 'mods/hooks/useByLawItem';
@@ -46,27 +47,101 @@ const MinToMax = ({ range }: { range: ReturnType<typeof useCellRange> }) => {
     );
 };
 
-/** Top-down 6 x 6 preview of 8 m cells; lots are anchored bottom-left, with the front of the parcel at the bottom. */
-const Preview = ({ width, depth }: { width: Range; depth: Range }) => {
+type Edge = 'maxWidth' | 'maxDepth' | 'minWidth' | 'minDepth';
+type Cells = { minWidth: number; maxWidth: number; minDepth: number; maxDepth: number };
+
+const GRIP_HIT_REM = 20;
+const PADDING_REM = 8;
+const LABELS: Record<Edge, [string, string]> = {
+    maxWidth: ['ZBL.Editor.MaxLotWidth', 'Maximum lot width'],
+    minWidth: ['ZBL.Editor.MinLotWidth', 'Minimum lot width'],
+    maxDepth: ['ZBL.Editor.MaxLotDepth', 'Maximum lot depth'],
+    minDepth: ['ZBL.Editor.MinLotDepth', 'Minimum lot depth'],
+};
+
+const clampCells = (n: number) => Math.min(MAX_CELLS, Math.max(1, n));
+/** Moves one edge to a whole-cell value, pushing the opposite limit along so min never exceeds max. */
+const withEdge = (c: Cells, edge: Edge, value: number): Cells => {
+    const v = clampCells(value);
+    const n = { ...c };
+    if (edge == 'maxWidth') { n.maxWidth = v; if (n.minWidth > v) n.minWidth = v; }
+    if (edge == 'minWidth') { n.minWidth = v; if (n.maxWidth < v) n.maxWidth = v; }
+    if (edge == 'maxDepth') { n.maxDepth = v; if (n.minDepth > v) n.minDepth = v; }
+    if (edge == 'minDepth') { n.minDepth = v; if (n.maxDepth < v) n.maxDepth = v; }
+    return n;
+};
+
+/** A small white grip on a lot edge. Dragged with window-level listeners (no pointer capture) or stepped with arrow keys. */
+const Grip = ({ edge, cells, onDragStart, onStep }: { edge: Edge; cells: Cells; onDragStart: (edge: Edge, x: number, y: number) => void; onStep: (edge: Edge, delta: number) => void }) => {
     const { translate } = useLocalization();
-    const cells = Array.from({ length: MAX_CELLS });
+    const horizontal = edge == 'maxWidth' || edge == 'minWidth'; // moves a right edge
+    const small = edge == 'minWidth' || edge == 'minDepth';
+    const w = small ? cells.minWidth : cells.maxWidth;
+    const d = small ? cells.minDepth : cells.maxDepth;
+    const half = GRIP_HIT_REM / 2;
+    // Centre of the edge, measured from the grid area's bottom-left.
+    const cx = horizontal ? PADDING_REM + w * CELL_REM : PADDING_REM + w * CELL_REM / 2;
+    const cy = horizontal ? PADDING_REM + d * CELL_REM / 2 : PADDING_REM + d * CELL_REM;
+    const label = translate(LABELS[edge][0], LABELS[edge][1]) ?? LABELS[edge][1];
+    const value = { maxWidth: cells.maxWidth, minWidth: cells.minWidth, maxDepth: cells.maxDepth, minDepth: cells.minDepth }[edge];
+    return (
+        <div
+            role="slider"
+            tabIndex={0}
+            aria-label={label}
+            aria-valuemin={1}
+            aria-valuemax={MAX_CELLS}
+            aria-valuenow={value}
+            className={styles.gripHit}
+            style={{ left: cx - half + 'rem', bottom: cy - half + 'rem', width: GRIP_HIT_REM + 'rem', height: GRIP_HIT_REM + 'rem' }}
+            onMouseDown={e => { e.preventDefault(); e.stopPropagation(); onDragStart(edge, e.clientX, e.clientY); }}
+            onKeyDown={e => {
+                const inc = e.key == 'ArrowRight' || e.key == 'ArrowUp';
+                const dec = e.key == 'ArrowLeft' || e.key == 'ArrowDown';
+                if (inc || dec) { e.preventDefault(); onStep(edge, inc ? 1 : -1); }
+            }}
+        >
+            <div className={styles.gripBar} style={horizontal ? { width: '4rem', height: '14rem' } : { width: '14rem', height: '4rem' }} />
+        </div>
+    );
+};
+
+/** Top-down 6 x 6 preview of 8 m cells; lots are anchored bottom-left, with the front of the parcel at the bottom. */
+const Preview = ({ cells: c, onDragStart, onStep, gridRef }: { cells: Cells; onDragStart: (edge: Edge, x: number, y: number) => void; onStep: (edge: Edge, delta: number) => void; gridRef: React.RefObject<HTMLDivElement> }) => {
+    const { translate } = useLocalization();
+    const grid = Array.from({ length: MAX_CELLS });
     return (
         <div className={styles.preview}>
             <div className={styles.edge}>{translate('ZBL.Editor.Rear', 'rear')}</div>
-            <div className={styles.gridArea}>
-                {cells.map((_, r) => (
+            <div className={styles.gridArea} ref={gridRef}>
+                {grid.map((_, r) => (
                     <div key={r} className={styles.cellRow}>
-                        {cells.map((_, c) => (
-                            <div key={c} className={styles.cell} style={{ width: CELL_REM + 'rem', height: CELL_REM + 'rem' }}>
+                        {grid.map((_, col) => (
+                            <div key={col} className={styles.cell} style={{ width: CELL_REM + 'rem', height: CELL_REM + 'rem' }}>
                                 <div className={styles.cellInner} />
                             </div>
                         ))}
                     </div>
                 ))}
-                <div className={styles.largest} style={{ width: width.max * CELL_REM + 'rem', height: depth.max * CELL_REM + 'rem' }} />
-                <div className={styles.smallest} style={{ width: width.min * CELL_REM + 'rem', height: depth.min * CELL_REM + 'rem' }} />
+                <div className={styles.largest} style={{ width: c.maxWidth * CELL_REM + 'rem', height: c.maxDepth * CELL_REM + 'rem' }} />
+                <div className={styles.smallest} style={{ width: c.minWidth * CELL_REM + 'rem', height: c.minDepth * CELL_REM + 'rem' }} />
+                {/* Grips last so they sit above both lots; the smallest lot's are above the largest's. */}
+                <Grip edge="maxWidth" cells={c} onDragStart={onDragStart} onStep={onStep} />
+                <Grip edge="maxDepth" cells={c} onDragStart={onDragStart} onStep={onStep} />
+                <Grip edge="minWidth" cells={c} onDragStart={onDragStart} onStep={onStep} />
+                <Grip edge="minDepth" cells={c} onDragStart={onDragStart} onStep={onStep} />
             </div>
             <div className={styles.edge}>{translate('ZBL.Editor.Front', 'front')}</div>
+        </div>
+    );
+};
+
+const Legend = () => {
+    const { translate } = useLocalization();
+    return (
+        <div className={styles.legend}>
+            <span className={styles.legendItem}><span className={styles.swatchLargest} />{translate('ZBL.Editor.LargestLot', 'Largest lot')}</span>
+            <span className={styles.legendItem}><span className={styles.swatchSmallest} />{translate('ZBL.Editor.SmallestLot', 'Smallest lot')}</span>
         </div>
     );
 };
@@ -75,28 +150,93 @@ export const LotSizeTab = () => {
     const { translate } = useLocalization();
     const width = useCellRange(ByLawItemType.LotWidth);
     const depth = useCellRange(ByLawItemType.LotDepth);
+    const gridRef = useRef<HTMLDivElement>(null);
 
-    const widthRange = { min: width.minShown ?? 1, max: width.maxShown ?? MAX_CELLS };
-    const depthRange = { min: depth.minShown ?? 1, max: depth.maxShown ?? MAX_CELLS };
+    const stored: Cells = {
+        minWidth: width.minShown ?? 1, maxWidth: width.maxShown ?? MAX_CELLS,
+        minDepth: depth.minShown ?? 1, maxDepth: depth.maxShown ?? MAX_CELLS,
+    };
+    // While dragging, the preview and inputs follow a local copy; the value is sent on release.
+    const [dragCells, setDragCells] = useState<Cells | undefined>(undefined);
+    const dragRef = useRef<{ edge: Edge; x: number; y: number; startValue: number; current: Cells } | undefined>(undefined);
+    const cells = dragCells ?? stored;
+    const latest = useRef({ width, depth, stored });
+    latest.current = { width, depth, stored };
+
+    const commit = (c: Cells) => {
+        const { width: w, depth: d } = latest.current;
+        // 1 is the minimum "Any" and 6 the maximum "Any".
+        w.send(c.minWidth <= 1 ? undefined : c.minWidth, c.maxWidth >= MAX_CELLS ? undefined : c.maxWidth);
+        d.send(c.minDepth <= 1 ? undefined : c.minDepth, c.maxDepth >= MAX_CELLS ? undefined : c.maxDepth);
+    };
+
+    const onStep = (edge: Edge, delta: number) => {
+        const c = latest.current.stored;
+        const cur = c[edge];
+        commit(withEdge(c, edge, cur + delta));
+    };
+
+    const stopRef = useRef<(() => void) | undefined>(undefined);
+    const onDragStart = (edge: Edge, x: number, y: number) => {
+        stopRef.current?.();
+        const start = latest.current.stored;
+        dragRef.current = { edge, x, y, startValue: start[edge], current: start };
+        const move = (e: MouseEvent) => {
+            const drag = dragRef.current;
+            if (!drag) return;
+            const rect = gridRef.current?.getBoundingClientRect();
+            // Pixels per cell, from the rendered size of the grid area (cells + padding).
+            const cellPx = rect && rect.width > 0 ? rect.width * CELL_REM / (MAX_CELLS * CELL_REM + 2 * PADDING_REM) : CELL_REM;
+            const horizontal = drag.edge == 'maxWidth' || drag.edge == 'minWidth';
+            const delta = horizontal ? (e.clientX - drag.x) / cellPx : (drag.y - e.clientY) / cellPx; // up = deeper
+            const next = withEdge(start, drag.edge, Math.round(drag.startValue + delta));
+            drag.current = next;
+            setDragCells(next);
+        };
+        const finish = (send: boolean) => {
+            window.removeEventListener('mousemove', move);
+            window.removeEventListener('mouseup', up);
+            stopRef.current = undefined;
+            const drag = dragRef.current;
+            dragRef.current = undefined;
+            if (send && drag) commit(drag.current);
+            setDragCells(undefined);
+        };
+        const up = () => finish(true);
+        window.addEventListener('mousemove', move);
+        window.addEventListener('mouseup', up);
+        stopRef.current = () => finish(false);
+    };
+    useEffect(() => () => stopRef.current?.(), []);
+
+    // Inputs show the live drag values.
+    const shown = (min: number, max: number, send: typeof width.send) => ({
+        minShown: min <= 1 ? null : min,
+        maxShown: max >= MAX_CELLS ? null : max,
+        send,
+    });
+    const widthShown = shown(cells.minWidth, cells.maxWidth, width.send);
+    const depthShown = shown(cells.minDepth, cells.maxDepth, depth.send);
 
     return (
         <div className={styles.view}>
             <div className={styles.middle}>
                 <div className={styles.depthColumn}>
                     <span className={styles.caption}>{translate('ZBL.Editor.DepthCells', 'depth, in cells')}</span>
-                    <AnyNumberField width={46} value={depth.minShown} low={1} high={MAX_CELLS} anyAt="low"
-                        onChange={v => depth.send(v ?? undefined, v != null && depth.maxShown != null && v > depth.maxShown ? v : depth.maxShown ?? undefined)} />
+                    <AnyNumberField width={46} value={depthShown.minShown} low={1} high={MAX_CELLS} anyAt="low"
+                        onChange={v => depth.send(v ?? undefined, v != null && depthShown.maxShown != null && v > depthShown.maxShown ? v : depthShown.maxShown ?? undefined)} />
                     <span className={styles.toStacked}>{translate('ZBL.Editor.To', 'to')}</span>
-                    <AnyNumberField width={46} value={depth.maxShown} low={1} high={MAX_CELLS} anyAt="high"
-                        onChange={v => depth.send(v != null && depth.minShown != null && v < depth.minShown ? v : depth.minShown ?? undefined, v ?? undefined)} />
+                    <AnyNumberField width={46} value={depthShown.maxShown} low={1} high={MAX_CELLS} anyAt="high"
+                        onChange={v => depth.send(v != null && depthShown.minShown != null && v < depthShown.minShown ? v : depthShown.minShown ?? undefined, v ?? undefined)} />
                 </div>
-                <Preview width={widthRange} depth={depthRange} />
+                <Preview cells={cells} onDragStart={onDragStart} onStep={onStep} gridRef={gridRef} />
                 <div className={styles.spacer} />
             </div>
             <div className={styles.widthRow}>
-                <MinToMax range={width} />
+                <MinToMax range={widthShown} />
             </div>
             <span className={styles.caption}>{translate('ZBL.Editor.WidthCells', 'width, in cells')}</span>
+            <Legend />
         </div>
     );
 };
