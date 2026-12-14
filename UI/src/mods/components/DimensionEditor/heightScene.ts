@@ -1,6 +1,6 @@
 /** Pure geometry for the Height tab's picture: a gauge with landmarks beside a 3/4 view of the largest building. */
 /** Same value as heightMath's MAX_HEIGHT_M (checked by the check script); repeated so this file needs no imports. */
-const MAX_HEIGHT_M = 830;
+export const MAX_HEIGHT_M = 830;
 
 export type Pt = [number, number];
 export type Shape =
@@ -97,7 +97,7 @@ export const buildScene = (input: SceneInput): Scene => {
     for (let v = step; v <= zoomMax + 0.01; v += step) {
         const y = GY - v * pixelsPerMetre;
         rect(34, y - 0.5, 8, 1, '#ffffff', 0.5);
-        label(0, y - 5, 31, 'right', input.fmt(v), 10, 'rgba(255,255,255,0.8)');
+        label(-20, y - 5, 51, 'right', input.fmt(v), 10, 'rgba(255,255,255,0.8)');
     }
     const barX = 46, barW = 34;
     const minPx = minM * pixelsPerMetre;

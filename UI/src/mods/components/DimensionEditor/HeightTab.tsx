@@ -2,10 +2,10 @@ import { useEffect, useRef, useState } from 'react';
 import { Tooltip } from 'cs2/ui';
 import { useLocalization } from 'cs2/l10n';
 import { AnyNumberField } from 'mods/atoms/AnyNumberField';
-import { useByLawItem } from 'mods/hooks/useByLawItem';
+import { useByLawItem, useByLawScope, useDebouncedSend } from 'mods/hooks/useByLawItem';
 import { readBounds, useHealStaleBounds } from 'mods/hooks/readBounds';
 import { BOUNDS_VALUE_DISABLED, ByLawItemType } from 'mods/types';
-import { metresToUnit, roundForDisplay, unitToMetres, useDistanceUnit, useDistanceUnitLabel } from 'mods/utils';
+import { metresToUnit, unitToMetres, useDistanceUnit, useDistanceUnitLabel } from 'mods/utils';
 import { CELL_METRES, MAX_CELLS, useCellRange } from './LotSizeTab';
 import { TYPES as SETBACK_TYPES, useSetbackRange } from './SetbacksTab';
 import { GRIP_BAR_LONG_REM, GRIP_BAR_THICK_REM, GRIP_HIT_REM } from './gripGeometry';
@@ -48,23 +48,45 @@ export const HeightTab = () => {
     const left = useSetbackRange(SETBACK_TYPES.left);
     const right = useSetbackRange(SETBACK_TYPES.right);
 
-    const [dragRange, setDragRange] = useState<HeightRange | undefined>(undefined);
-    const range = dragRange ?? stored.range;
+    // The range as the user last made it. It stands in for the stored range until the game reports the same
+    // value back (or 2 s pass), so edits made before that round trip build on each other instead of on stale data.
+    const [local, setLocal] = useState<HeightRange | undefined>(undefined);
+    const range = local ?? stored.range;
+    const rangeRef = useRef(range);
+    rangeRef.current = range;
     const latest = useRef({ stored });
     latest.current = { stored };
     const dragRef = useRef<Drag | undefined>(undefined);
     const stopRef = useRef<(() => void) | undefined>(undefined);
+    const scope = useByLawScope();
 
-    const commit = (next: HeightRange) => {
-        const cur = latest.current.stored;
-        if (next[0] != cur.range[0] || next[1] != cur.range[1]) cur.send(next);
+    const storedKey = stored.range.join(',');
+    useEffect(() => {
+        if (local && !dragRef.current && local[0] == stored.range[0] && local[1] == stored.range[1]) setLocal(undefined);
+    }, [storedKey]);
+    useEffect(() => {
+        if (!local || dragRef.current) return;
+        const timer = setTimeout(() => setLocal(undefined), 2000);
+        return () => clearTimeout(timer);
+    }, [local]);
+
+    const sendRange = (next: HeightRange) => {
+        const cur = latest.current.stored.range;
+        if (next[0] != cur[0] || next[1] != cur[1]) latest.current.stored.send(next);
     };
-    const setEnd = (idx: 0 | 1, metres: number) => commit(withHeight(latest.current.stored.range, idx, metres));
+    // Arrow keys pile up quickly, so they send after a pause; the value sent is whatever the range is by then.
+    const keySend = useDebouncedSend<null>(() => sendRange(rangeRef.current), scope);
+    const setEnd = (idx: 0 | 1, metres: number) => {
+        const next = withHeight(rangeRef.current, idx, metres);
+        rangeRef.current = next;
+        setLocal(next);
+        sendRange(next);
+    };
 
     const onDragStart = (idx: 0 | 1, clientX: number) => {
         stopRef.current?.();
         const rect = trackRef.current?.getBoundingClientRect();
-        const start = latest.current.stored.range;
+        const start = rangeRef.current;
         // Keep the knob under the pointer where it was grabbed, instead of jumping its centre there.
         const centre = rect ? rect.left + heightToPos(start[idx]) * rect.width : clientX;
         dragRef.current = { idx, offset: centre - clientX, current: start };
@@ -76,38 +98,42 @@ export const HeightTab = () => {
             // Built on the latest drag state, so an end that was pushed along stays pushed.
             const next = withHeight(drag.current, drag.idx, snapHeight(posToHeight(u)));
             drag.current = next;
-            setDragRange(next);
+            setLocal(next);
         };
         const finish = (send: boolean) => {
             window.removeEventListener('mousemove', move);
             window.removeEventListener('mouseup', up);
+            window.removeEventListener('blur', lost);
             stopRef.current = undefined;
             const drag = dragRef.current;
             dragRef.current = undefined;
-            if (send && drag) commit(drag.current);
-            setDragRange(undefined);
+            if (send && drag) { rangeRef.current = drag.current; sendRange(drag.current); }
+            else setLocal(undefined);
         };
         const up = () => finish(true);
+        const lost = () => finish(true); // the window lost focus mid-drag, so no mouseup will come
         window.addEventListener('mousemove', move);
         window.addEventListener('mouseup', up);
+        window.addEventListener('blur', lost);
         stopRef.current = () => finish(false);
     };
     useEffect(() => () => stopRef.current?.(), []);
 
     const stepKey = (idx: 0 | 1, key: string) => {
         const dir = ({ ArrowLeft: -1, ArrowDown: -1, ArrowRight: 1, ArrowUp: 1 } as Record<string, number>)[key];
-        if (key == 'Home') { setEnd(idx, 0); return true; }
-        if (key == 'End') { setEnd(idx, MAX_HEIGHT_M); return true; }
-        if (dir == undefined) return false;
-        const cur = range[idx];
-        setEnd(idx, snapHeight(cur + dir * stepHeight(cur, dir)));
+        const to = key == 'Home' ? 0 : key == 'End' ? MAX_HEIGHT_M : dir == undefined ? undefined : snapHeight(rangeRef.current[idx] + dir * stepHeight(rangeRef.current[idx], dir));
+        if (to == undefined) return false;
+        const next = withHeight(rangeRef.current, idx, to);
+        rangeRef.current = next;
+        setLocal(next);
+        keySend.schedule(null);
         return true;
     };
 
     // ----- display (whole metres stored; fields and labels follow the game's unit) -----
     const toDisplay = (m: number) => Math.round(metresToUnit(m, unit));
     const toMetres = (v: number) => Math.round(unitToMetres(v, unit));
-    const fmt = (m: number) => `${roundForDisplay(metresToUnit(m, unit))} ${unitLabel}`;
+    const fmt = (m: number) => `${toDisplay(m)} ${unitLabel}`;
     const unsetMin = range[0] <= 0;
     const unsetMax = range[1] >= MAX_HEIGHT_M;
     const capDisplay = toDisplay(MAX_HEIGHT_M);
@@ -119,7 +145,7 @@ export const HeightTab = () => {
             <AnyNumberField
                 width={52} value={isAny ? null : toDisplay(v)} low={0} high={capDisplay} anyAt={idx == 0 ? 'low' : 'high'}
                 ariaLabel={idx == 0 ? t('ZBL.Editor.HeightMin', 'Minimum height') : t('ZBL.Editor.HeightMax', 'Maximum height')}
-                onChange={n => setEnd(idx, n == null ? (idx == 0 ? 0 : MAX_HEIGHT_M) : idx == 1 && n >= capDisplay ? MAX_HEIGHT_M : toMetres(n))}
+                onChange={n => setEnd(idx, n == null ? (idx == 0 ? 0 : MAX_HEIGHT_M) : idx == 1 && n >= capDisplay ? MAX_HEIGHT_M : n > 0 ? Math.max(1, toMetres(n)) : 0)}
             />
         );
     };
@@ -145,7 +171,8 @@ export const HeightTab = () => {
     // ----- caption in storeys -----
     const sw = (n: number) => (n == 1 ? t('ZBL.Editor.StoreyOne', '1 storey') : t('ZBL.Editor.StoreysN', '{0} storeys').replace('{0}', String(n)));
     let caption: string;
-    if (unsetMin && unsetMax) caption = t('ZBL.Editor.HeightNoLimits', 'No minimum or maximum height');
+    if (range[1] == 0 && unsetMin) caption = t('ZBL.Editor.HeightNone', 'No buildings fit (maximum 0)');
+    else if (unsetMin && unsetMax) caption = t('ZBL.Editor.HeightNoLimits', 'No minimum or maximum height');
     else if (unsetMin) caption = t('ZBL.Editor.HeightUpTo', 'Up to about {0}').replace('{0}', sw(storeys(range[1])));
     else if (unsetMax) caption = t('ZBL.Editor.HeightAtLeast', 'At least about {0}').replace('{0}', sw(storeys(range[0])));
     else if (storeys(range[0]) == storeys(range[1])) caption = t('ZBL.Editor.HeightAbout', 'About {0}').replace('{0}', sw(storeys(range[0])));
@@ -171,8 +198,10 @@ export const HeightTab = () => {
                 aria-valuetext={isAny ? t('ZBL.Editor.Any', 'Any') : fmt(v)}
                 className={styles.knobHit}
                 style={{ left: TRACK_INSET_REM + heightToPos(v) * TRACK_REM - GRIP_HIT_REM / 2 + 'rem', zIndex: idx == 0 ? (minOnTop ? 3 : 1) : 2 }}
-                onMouseDown={e => { e.preventDefault(); e.stopPropagation(); onDragStart(idx, e.clientX); }}
+                onMouseDown={e => { if (e.button != 0) return; e.preventDefault(); e.stopPropagation(); e.currentTarget.focus(); onDragStart(idx, e.clientX); }}
                 onKeyDown={e => { if (stepKey(idx, e.key)) e.preventDefault(); }}
+                onKeyUp={() => keySend.flush()}
+                onBlur={() => keySend.flush()}
             >
                 <div className={idx == 0 ? styles.knobMin : styles.knobMax} style={{ width: GRIP_BAR_THICK_REM + 'rem', height: GRIP_BAR_LONG_REM + 'rem' }} />
             </div>
@@ -221,8 +250,8 @@ export const HeightTab = () => {
                 <div className={styles.caption}>{caption}</div>
             </Tooltip>
             <div className={styles.legend}>
-                <span className={styles.legendItem}><span className={styles.swatchMin} />{t('ZBL.Editor.MinHeight', 'Minimum height')}</span>
-                <span className={styles.legendItem}><span className={styles.swatchMax} />{t('ZBL.Editor.MaxHeight', 'Maximum height')}</span>
+                <span className={styles.legendItem}><span className={styles.swatchMin} />{t('ZBL.Editor.HeightMin', 'Minimum height')}</span>
+                <span className={styles.legendItem}><span className={styles.swatchMax} />{t('ZBL.Editor.HeightMax', 'Maximum height')}</span>
             </div>
         </div>
     );

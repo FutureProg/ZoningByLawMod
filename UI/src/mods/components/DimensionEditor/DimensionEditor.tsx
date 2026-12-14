@@ -6,7 +6,7 @@ import { SetbacksTab } from './SetbacksTab';
 import { HeightTab } from './HeightTab';
 import styles from './DimensionEditor.module.scss';
 
-type TabId = 'lotSize' | 'setbacks' | 'height';
+export type TabId = 'lotSize' | 'setbacks' | 'height';
 const TABS: { id: TabId; labelKey: string; fallback: string }[] = [
     { id: 'lotSize', labelKey: 'ZBL.Editor.LotSizeTab', fallback: 'Lot Size' },
     { id: 'setbacks', labelKey: 'ZBL.Editor.SetbacksTab', fallback: 'Setbacks' },
@@ -14,9 +14,9 @@ const TABS: { id: TabId; labelKey: string; fallback: string }[] = [
 ];
 
 /** Tabbed editor for the physical dimensions of a lot. All three tabs are live. */
-export const DimensionEditor = () => {
+export const DimensionEditor = ({ initialTab = 'lotSize' }: { initialTab?: TabId }) => {
     const { translate } = useLocalization();
-    const [tab, setTab] = useState<TabId>('lotSize');
+    const [tab, setTab] = useState<TabId>(initialTab);
     return (
         <div className={styles.view}>
             <div className={styles.tabs}>
