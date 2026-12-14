@@ -38,7 +38,7 @@ export const ToggleRowSection = ({ itemType, labelKey, order, operatorOrder, sel
                         key={o.value}
                         selected={selected.includes(o.value)}
                         selectedColor={selectedColor(o.value)}
-                        title={translate(o.label, o.label) ?? o.label}
+                        tooltip={translate(o.label, o.label) ?? o.label}
                         onToggle={() => toggle(o.value)}
                     >
                         {renderIcon(o.value, selected.includes(o.value))}

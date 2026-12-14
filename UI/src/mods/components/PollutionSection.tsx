@@ -86,7 +86,7 @@ export const PollutionSection = () => {
 
     return (
         <div className={styles.view}>
-            <CollapsibleRow label={translate('ZBL.Editor.Pollution', 'Pollution') ?? 'Pollution'} summary={<span>{summary}</span>}>
+            <CollapsibleRow label={translate('ZBL.Editor.Pollution', 'Pollution') ?? 'Pollution'} subtitle={summary}>
                 {ROWS.map((r, i) => (
                     <PollutionRow key={r.type} label={translate(r.labelKey, r.fallback) ?? r.fallback} hook={hooks[i]} level={states[i].level} toggle={states[i].toggle} />
                 ))}

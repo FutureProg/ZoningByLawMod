@@ -1,3 +1,4 @@
+@use 'hover' as *;
 .button {
     display: flex;
     align-items: center;
@@ -7,6 +8,7 @@
     height: 32rem;
     padding: 0;
     border-radius: 4rem;
+    @include brighten;
 }
 
 .icon {
@@ -15,7 +17,11 @@
 }
 
 .fill {
-    flex: 1 1 0;
-    width: auto;
+    // Grow from the 32rem base. Written as separate properties because the "flex: 1 1 0" shorthand left the
+    // buttons at their minimum width in game, so long labels such as "Medium" overflowed.
+    flex-grow: 1;
+    flex-shrink: 1;
+    flex-basis: auto;
+    width: 32rem;
     min-width: 32rem;
 }

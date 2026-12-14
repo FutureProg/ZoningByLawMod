@@ -10,7 +10,8 @@
     margin-bottom: 6rem;
 }
 .label {
-    width: 76rem;
+    // Short labels (Air, Ground, Noise), so the level buttons get the room.
+    width: 56rem;
     flex-shrink: 0;
 }
 .levels {
@@ -19,9 +20,19 @@
     flex-direction: row;
 
     > * + * {
-        margin-left: 6rem;
+        margin-left: 4rem;
+    }
+    // The four buttons share the row equally, never narrower than their text plus a little padding.
+    // (doubled class for enough specificity to beat the button's own padding)
+    &.levels > * {
+        min-width: 0;
+        padding: 0 4rem;
+        overflow: hidden;
     }
 }
 .levelText {
     font-size: 13rem;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
 }

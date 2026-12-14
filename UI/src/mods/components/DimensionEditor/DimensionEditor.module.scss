@@ -1,3 +1,4 @@
+@use "../../atoms/hover" as *;
 .view {
     display: flex;
     flex-direction: column;
@@ -30,9 +31,7 @@
         border-top-right-radius: 8rem;
         border-bottom-right-radius: 8rem;
     }
-    &:hover {
-        background-color: rgba(255, 255, 255, 0.4);
-    }
+    @include brighten;
     &:focus {
         border: none;
         outline: none;

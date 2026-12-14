@@ -4,7 +4,8 @@
     position: absolute;
     left: 10rem;
     top: 100rem;
-    bottom: 180rem;
+    // Ends a small margin above the game's bottom toolbar (about 110rem tall). The panel's content scrolls inside it.
+    bottom: 125rem;
     display: flex;
     flex-direction: row;
     align-items: stretch;

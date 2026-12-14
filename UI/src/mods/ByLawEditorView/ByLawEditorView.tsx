@@ -69,7 +69,7 @@ export const ByLawEditorView = ({ searchQuery, selectedByLaw } : _Props) => {
     return (
         <Scrollable className={styles.view} vertical trackVisibility='always'>
             <div className={styles.sections}>
-                <div className={classNames(styles.section, { [styles.invisible]: !matches("Name") })}>
+                <div className={classNames(styles.section, styles.stacked, { [styles.invisible]: !matches("Name") })}>
                     <label className={styles.sectionLabel}>{translate("ZBL.ByLawItemType[Name]")}</label>
                     <input
                         type={'text'}
@@ -82,11 +82,14 @@ export const ByLawEditorView = ({ searchQuery, selectedByLaw } : _Props) => {
                 <div className={classNames(styles.section, { [styles.invisible]: !matches("Color", "Colour") })}>
                     <label className={styles.sectionLabel}>{translate("ZBL.ByLawItemType[Color]")}</label>
                     <div className={styles.colorRow}>
-                        <VanillaComponentResolver.instance.ColorField
-                            value={byLawColor[0]}
-                            onChange={onColorChange}
-                            className={styles.colorButton}
-                        />
+                        <div className={styles.swatch}>
+                            <div className={styles.swatchColour} style={{ backgroundColor: `rgba(${Math.round(byLawColor[0].r * 255)}, ${Math.round(byLawColor[0].g * 255)}, ${Math.round(byLawColor[0].b * 255)}, ${byLawColor[0].a})` }} />
+                            <VanillaComponentResolver.instance.ColorField
+                                value={byLawColor[0]}
+                                onChange={onColorChange}
+                                className={styles.colorButton}
+                            />
+                        </div>
                         <input
                             type={'text'}
                             value={colorText}

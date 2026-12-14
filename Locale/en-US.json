@@ -4,6 +4,8 @@
     "ZBL.Tooltip[Duplicate]": "Duplicate",
     "ZBL.Tooltip[EligibleBuildingCount]": "Click to preview eligible buildings",
     "ZBL.BuildingPreview[TipTitle]": "New: preview buildings",
+    "ZBL.NumberInputs[TipTitle]": "Tip: number inputs",
+    "ZBL.NumberInputs[TipBody]": "Right-click a number input to remove the limit. You can also use the scroll wheel to increase or decrease the value.",
     "ZBL.BuildingPreview[TipBody]": "Click the building count to see every building this bylaw can spawn.",
     "ZBL.BuildingPreview[Title]": "Eligible Buildings",
     "ZBL.BuildingPreview[Empty]": "No buildings match this bylaw yet.",
