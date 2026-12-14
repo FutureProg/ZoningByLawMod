@@ -7,3 +7,9 @@ export const parseFieldText = (text: string): number | 'any' => {
     const digits = text.replace(/[^0-9]/g, '');
     return digits === '' ? 'any' : parseInt(digits, 10);
 };
+
+/**
+ * What a right-click commits: the field's Any end (its lowest value for a minimum, its highest for a maximum), the
+ * same as clearing the box and leaving it. Callers read that end back as null ("Any").
+ */
+export const rightClickValue = (anyAt: 'low' | 'high', low: number, high: number): number => (anyAt == 'low' ? low : high);

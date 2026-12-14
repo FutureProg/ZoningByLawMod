@@ -1,7 +1,7 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { useLocalization } from 'cs2/l10n';
 import { useByLawScope, useDebouncedSend } from 'mods/hooks/useByLawItem';
-import { parseFieldText } from './anyNumberText';
+import { parseFieldText, rightClickValue } from './anyNumberText';
 import styles from './AnyNumberField.module.scss';
 
 type Props = {
@@ -60,6 +60,18 @@ export const AnyNumberField = ({ value, low, high, anyAt, width = 38, invalid, a
         flush();
     };
 
+    const lastAny = useRef(0);
+    const setAny = () => {
+        const now = Date.now();
+        if (now - lastAny.current < 300) return;
+        lastAny.current = now;
+        const next = rightClickValue(anyAt, low, high);
+        setDraft(next);
+        setText(undefined);
+        schedule(toValue(next));
+        flush();
+    };
+
     const isAny = text === undefined && draft == anyValue;
     return (
         <input
@@ -87,6 +99,10 @@ export const AnyNumberField = ({ value, low, high, anyAt, width = 38, invalid, a
                 else if (e.key == 'ArrowDown') step(-1);
             }}
             onWheel={e => { if (focused) step(e.deltaY < 0 ? 1 : -1); }}
+            // Right-click sets the field to Any, committed like an emptied box. Gameface may report the click as a
+            // mousedown with button 2, a contextmenu, or both, so either works and the second one is ignored.
+            onMouseDown={e => { if (e.button == 2) { e.preventDefault(); setAny(); } }}
+            onContextMenu={e => { e.preventDefault(); setAny(); }}
         />
     );
 };
