@@ -187,7 +187,7 @@ export const SetbacksTab = () => {
         const value = idx == 0 ? (v > 0 ? toDisplay(v) : null) : (v >= ANY_MAX ? null : toDisplay(v));
         return (
             <AnyNumberField
-                width={42} value={value} low={0} high={capDisplay} anyAt={idx == 0 ? 'low' : 'high'} invalid={invalid}
+                width={42} value={value} low={0} ariaLabel={translate(`ZBL.Editor.Setback${SIDE_NAMES[side]}${idx == 0 ? 'Min' : 'Max'}`, `${SIDE_NAMES[side]} setback, ${idx == 0 ? 'minimum' : 'maximum'}`) ?? undefined} high={capDisplay} anyAt={idx == 0 ? 'low' : 'high'} invalid={invalid}
                 onChange={n => setEnd(side, idx, n == null ? (idx == 0 ? 0 : ANY_MAX) : n >= capDisplay && idx == 1 ? ANY_MAX : toMetres(n))}
             />
         );
