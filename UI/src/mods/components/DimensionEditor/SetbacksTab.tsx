@@ -64,8 +64,6 @@ export const SetbacksTab = () => {
     };
     const [which, setWhich] = useState<'large' | 'small'>('large');
     const lot = lots[which];
-    const lotRef = useRef(lot);
-    lotRef.current = lot;
     /** A setback can't exceed the largest lot's size in its direction. */
     const capOf = (side: Side) => AXIS[side].axis == 'x' ? lots.large.w : lots.large.d;
 
@@ -94,8 +92,8 @@ export const SetbacksTab = () => {
     };
     const setEnd = (side: Side, idx: 0 | 1, metres: number) => commit(withSetback(latest.current.storedSb, side, idx, metres, latest.current.capOf(side)));
 
-    /** Where an open maximum is drawn (and so where a drag of it starts): half way in, but never inside the minimum. */
-    const ghostMax = (side: Side, from: Setbacks) => Math.max(from[side][0], Math.floor(((AXIS[side].axis == 'x' ? lotRef.current.w : lotRef.current.d) - MIN_BUILDING_M) / 2));
+    /** An open maximum is drawn on the same edge as its minimum (the lot edge when that is 0), and a drag of it starts there. */
+    const ghostMax = (side: Side, from: Setbacks) => from[side][0];
     const onDragStart = (side: Side, idx: 0 | 1, x: number, y: number) => {
         stopRef.current?.();
         const start = latest.current.storedSb;
@@ -142,8 +140,8 @@ export const SetbacksTab = () => {
         width: Math.max(0, w) * REM_PER_METRE + 'rem', height: Math.max(0, h) * REM_PER_METRE + 'rem',
     });
     const size = (side: Side) => AXIS[side].axis == 'x' ? lot.w : lot.d;
-    // An open maximum is drawn as a ghost half way between the minimum and the most the lot can take.
-    const effMax = (side: Side) => sb[side][1] >= ANY_MAX ? Math.max(sb[side][0], Math.floor((size(side) - MIN_BUILDING_M) / 2)) : sb[side][1];
+    // An open maximum is drawn on its minimum's edge (the lot edge when the minimum is 0).
+    const effMax = (side: Side) => sb[side][1] >= ANY_MAX ? sb[side][0] : sb[side][1];
     const big = { x: sb.left[0], y: sb.rear[0], w: lot.w - sb.left[0] - sb.right[0], h: lot.d - sb.rear[0] - sb.front[0] };
     const eL = effMax('left'), eR = effMax('right'), eT = effMax('rear'), eB = effMax('front');
     const small = selBad
