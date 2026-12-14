@@ -69,7 +69,7 @@ export const ByLawEditorView = ({ searchQuery, selectedByLaw } : _Props) => {
     return (
         <Scrollable className={styles.view} vertical trackVisibility='always'>
             <div className={styles.sections}>
-                <div className={classNames(styles.section, { [styles.invisible]: !matches("Name") })}>
+                <div className={classNames(styles.section, styles.stacked, { [styles.invisible]: !matches("Name") })}>
                     <label className={styles.sectionLabel}>{translate("ZBL.ByLawItemType[Name]")}</label>
                     <input
                         type={'text'}
