@@ -23,7 +23,7 @@ type Props = {
 
 /**
  * A plain whole-number input where one end of the range reads "Any". Arrow keys step by 1, and so does the
- * mouse wheel while the field is focused (so scrolling the panel never changes it). The value is sent after a
+ * mouse wheel while the pointer is over the field (which then never scrolls the panel). The value is sent after a
  * short pause (every change recounts eligible buildings) and on blur or Enter.
  */
 export const AnyNumberField = ({ value, low, high, anyAt, width = 38, invalid, ariaLabel, onChange }: Props) => {
@@ -33,18 +33,32 @@ export const AnyNumberField = ({ value, low, high, anyAt, width = 38, invalid, a
     const toNumber = (v: number | null) => v ?? anyValue;
     const toValue = (n: number) => (n == anyValue ? null : n);
 
-    const [draft, setDraft] = useState<number>(toNumber(value));
+    const [draft, setDraftState] = useState<number>(toNumber(value));
     const [text, setText] = useState<string | undefined>(undefined);
-    const [focused, setFocused] = useState(false);
+    const inputRef = useRef<HTMLInputElement>(null);
+    const draftRef = useRef(0);
     const scope = useByLawScope();
+    // Kept in a ref too, so wheel ticks that arrive faster than a render accumulate on the latest value.
+    const setDraft = (n: number) => { draftRef.current = n; setDraftState(n); };
     // Reset on a new value, and on another by-law, so a stale edit is never written to the wrong one.
     useEffect(() => { setDraft(toNumber(value)); setText(undefined); }, [value, anyValue, scope]);
+    // The wheel steps the value while the pointer is over the field (no focus needed) and never scrolls the panel.
+    // A native, non-passive listener, because a React wheel handler can't reliably stop the panel's own scrolling.
+    const wheelRef = useRef<(e: WheelEvent) => void>(() => {});
+    wheelRef.current = e => { e.preventDefault(); e.stopPropagation(); if (e.deltaY != 0) step(e.deltaY < 0 ? 1 : -1); };
+    useEffect(() => {
+        const el = inputRef.current;
+        if (!el) return;
+        const onWheel = (e: WheelEvent) => wheelRef.current(e);
+        el.addEventListener('wheel', onWheel, { passive: false });
+        return () => el.removeEventListener('wheel', onWheel);
+    }, []);
 
     const { schedule, flush } = useDebouncedSend<number | null>(onChange, scope);
 
     const clamp = (n: number) => Math.min(high, Math.max(low, n));
     const step = (delta: number) => {
-        const next = clamp(draft + delta);
+        const next = clamp(draftRef.current + delta);
         setDraft(next);
         setText(undefined);
         schedule(toValue(next));
@@ -75,11 +89,12 @@ export const AnyNumberField = ({ value, low, high, anyAt, width = 38, invalid, a
     const isAny = text === undefined && draft == anyValue;
     return (
         <input
+            ref={inputRef}
             className={[styles.input, isAny ? styles.any : '', invalid ? styles.invalid : ''].filter(Boolean).join(' ')}
             style={{ width: width + 'rem' }}
             type="text"
             value={text ?? (isAny ? anyText : String(draft))}
-            onFocus={() => { setFocused(true); setText(draft == anyValue ? '' : String(draft)); }}
+            onFocus={() => setText(draft == anyValue ? '' : String(draft))}
             aria-label={ariaLabel}
             onChange={e => {
                 const typed = e.target.value;
@@ -92,13 +107,12 @@ export const AnyNumberField = ({ value, low, high, anyAt, width = 38, invalid, a
                     schedule(toValue(next));
                 }
             }}
-            onBlur={() => { setFocused(false); commitText(); }}
+            onBlur={commitText}
             onKeyDown={e => {
                 if (e.key == 'Enter') commitText();
                 else if (e.key == 'ArrowUp') step(1);
                 else if (e.key == 'ArrowDown') step(-1);
             }}
-            onWheel={e => { if (focused) step(e.deltaY < 0 ? 1 : -1); }}
             // Right-click sets the field to Any, committed like an emptied box. Gameface may report the click as a
             // mousedown with button 2, a contextmenu, or both, so either works and the second one is ignored.
             onMouseDown={e => { if (e.button == 2) { e.preventDefault(); setAny(); } }}
