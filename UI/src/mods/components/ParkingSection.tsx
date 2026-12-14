@@ -1,7 +1,7 @@
 import { useLocalization } from 'cs2/l10n';
 import { AnyNumberField } from 'mods/atoms/AnyNumberField';
 import { useByLawItem } from 'mods/hooks/useByLawItem';
-import { readBounds } from 'mods/hooks/readBounds';
+import { readBounds, useHealStaleBounds } from 'mods/hooks/readBounds';
 import { BOUNDS_VALUE_DISABLED, ByLawItemType } from 'mods/types';
 import styles from './ParkingSection.module.scss';
 
@@ -12,6 +12,7 @@ export const ParkingSection = () => {
     const { translate } = useLocalization();
     const { item, setValue } = useByLawItem(ByLawItemType.Parking);
 
+    useHealStaleBounds(item, setValue);
     const bounds = readBounds(item);
     // A stored minimum of 0 is the same as no minimum, and a maximum of 99 or more reads as "Any".
     const minValue = bounds.min == undefined || bounds.min == 0 ? null : bounds.min;

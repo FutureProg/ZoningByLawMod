@@ -110,9 +110,13 @@
     justify-content: center;
 }
 .gripBar {
+    background-color: rgba(255, 255, 255, 0.92);
+    border-radius: 4rem;
+    box-shadow: 0 0 0 1.5rem rgba(20, 27, 34, 0.8);
+}
+.gripHit:hover .gripBar, .gripHit:focus .gripBar {
     background-color: #ffffff;
-    border-radius: 3rem;
-    box-shadow: 0 0 0 1rem rgba(20, 27, 34, 0.7);
+    box-shadow: 0 0 0 1.5rem rgba(20, 27, 34, 0.9), 0 0 6rem rgba(255, 255, 255, 0.9);
 }
 .legend {
     display: flex;

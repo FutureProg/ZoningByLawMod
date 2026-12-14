@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import { useLocalization } from 'cs2/l10n';
 import { AnyNumberField } from 'mods/atoms/AnyNumberField';
 import { useByLawItem } from 'mods/hooks/useByLawItem';
-import { readBounds } from 'mods/hooks/readBounds';
+import { readBounds, useHealStaleBounds } from 'mods/hooks/readBounds';
 import { BOUNDS_VALUE_DISABLED, ByLawItemType } from 'mods/types';
 import styles from './LotSizeTab.module.scss';
 
@@ -16,6 +16,7 @@ type Range = { min: number; max: number }; // in cells
 /** Reads a stored metre range as cells (undefined end = Any), and sends cell values back as metres. */
 const useCellRange = (type: ByLawItemType) => {
     const h = useByLawItem(type);
+    useHealStaleBounds(h.item, h.setValue);
     const b = readBounds(h.item);
     const toCells = (m: number | undefined) => m == undefined ? undefined : Math.round(m / CELL_METRES);
     const min = toCells(b.min);
@@ -50,7 +51,7 @@ const MinToMax = ({ range }: { range: ReturnType<typeof useCellRange> }) => {
 type Edge = 'maxWidth' | 'maxDepth' | 'minWidth' | 'minDepth';
 type Cells = { minWidth: number; maxWidth: number; minDepth: number; maxDepth: number };
 
-const GRIP_HIT_REM = 20;
+const GRIP_HIT_REM = 36;
 const PADDING_REM = 8;
 const LABELS: Record<Edge, [string, string]> = {
     maxWidth: ['ZBL.Editor.MaxLotWidth', 'Maximum lot width'],
@@ -93,7 +94,7 @@ const Grip = ({ edge, cells, onDragStart, onStep }: { edge: Edge; cells: Cells; 
             aria-valuemax={MAX_CELLS}
             aria-valuenow={value}
             className={styles.gripHit}
-            style={{ left: cx - half + 'rem', bottom: cy - half + 'rem', width: GRIP_HIT_REM + 'rem', height: GRIP_HIT_REM + 'rem' }}
+            style={{ cursor: horizontal ? 'ew-resize' : 'ns-resize', left: cx - half + 'rem', bottom: cy - half + 'rem', width: GRIP_HIT_REM + 'rem', height: GRIP_HIT_REM + 'rem' }}
             onMouseDown={e => { e.preventDefault(); e.stopPropagation(); onDragStart(edge, e.clientX, e.clientY); }}
             onKeyDown={e => {
                 const inc = e.key == 'ArrowRight' || e.key == 'ArrowUp';
@@ -101,7 +102,7 @@ const Grip = ({ edge, cells, onDragStart, onStep }: { edge: Edge; cells: Cells; 
                 if (inc || dec) { e.preventDefault(); onStep(edge, inc ? 1 : -1); }
             }}
         >
-            <div className={styles.gripBar} style={horizontal ? { width: '4rem', height: '14rem' } : { width: '14rem', height: '4rem' }} />
+            <div className={styles.gripBar} style={horizontal ? { width: '8rem', height: '28rem' } : { width: '28rem', height: '8rem' }} />
         </div>
     );
 };
