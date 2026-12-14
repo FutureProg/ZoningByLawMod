@@ -1,5 +1,8 @@
 import { useEffect, useRef, useState } from 'react';
+import { Tooltip } from 'cs2/ui';
 import { useLocalization } from 'cs2/l10n';
+import { useOneTimeTip } from 'mods/tips/useOneTimeTip';
+import { TipIds } from 'mods/tips/tipIds';
 import { useByLawScope, useDebouncedSend } from 'mods/hooks/useByLawItem';
 import { parseFieldText, rightClickValue } from './anyNumberText';
 import styles from './AnyNumberField.module.scss';
@@ -18,6 +21,8 @@ type Props = {
     invalid?: boolean;
     /** Accessible name for the input (it is not tied to a visible <label>). */
     ariaLabel?: string;
+    /** Shows the one-time "right-click to remove the limit" tip on this field (use it on one field only). */
+    tip?: boolean;
     onChange: (value: number | null) => void;
 };
 
@@ -26,8 +31,14 @@ type Props = {
  * mouse wheel while the pointer is over the field (which then never scrolls the panel). The value is sent after a
  * short pause (every change recounts eligible buildings) and on blur or Enter.
  */
-export const AnyNumberField = ({ value, low, high, anyAt, width = 38, invalid, ariaLabel, onChange }: Props) => {
+export const AnyNumberField = ({ value, low, high, anyAt, width = 38, invalid, ariaLabel, tip, onChange }: Props) => {
     const { translate } = useLocalization();
+    // Using the field's right-click or wheel is what the tip teaches, so either one dismisses it for good.
+    const numberTip = useOneTimeTip({
+        id: TipIds.numberInputs,
+        title: translate('ZBL.NumberInputs[TipTitle]', 'Tip: number inputs'),
+        body: translate('ZBL.NumberInputs[TipBody]', 'Right-click a number input to remove the limit. You can also use the scroll wheel to increase or decrease the value.'),
+    });
     const anyText = translate('ZBL.Editor.Any', 'Any') ?? 'Any';
     const anyValue = anyAt == 'low' ? low : high;
     const toNumber = (v: number | null) => v ?? anyValue;
@@ -45,7 +56,7 @@ export const AnyNumberField = ({ value, low, high, anyAt, width = 38, invalid, a
     // The wheel steps the value while the pointer is over the field (no focus needed) and never scrolls the panel.
     // A native, non-passive listener, because a React wheel handler can't reliably stop the panel's own scrolling.
     const wheelRef = useRef<(e: WheelEvent) => void>(() => {});
-    wheelRef.current = e => { e.preventDefault(); e.stopPropagation(); if (e.deltaY != 0) step(e.deltaY < 0 ? 1 : -1); };
+    wheelRef.current = e => { e.preventDefault(); e.stopPropagation(); if (e.deltaY != 0) { numberTip.markSeen(); step(e.deltaY < 0 ? 1 : -1); } };
     useEffect(() => {
         const el = inputRef.current;
         if (!el) return;
@@ -79,6 +90,7 @@ export const AnyNumberField = ({ value, low, high, anyAt, width = 38, invalid, a
         const now = Date.now();
         if (now - lastAny.current < 300) return;
         lastAny.current = now;
+        numberTip.markSeen();
         const next = rightClickValue(anyAt, low, high);
         setDraft(next);
         setText(undefined);
@@ -87,7 +99,7 @@ export const AnyNumberField = ({ value, low, high, anyAt, width = 38, invalid, a
     };
 
     const isAny = text === undefined && draft == anyValue;
-    return (
+    const input = (
         <input
             ref={inputRef}
             className={[styles.input, isAny ? styles.any : '', invalid ? styles.invalid : ''].filter(Boolean).join(' ')}
@@ -119,4 +131,8 @@ export const AnyNumberField = ({ value, low, high, anyAt, width = 38, invalid, a
             onContextMenu={e => { e.preventDefault(); setAny(); }}
         />
     );
+    // The wrapper stays once the tip is dismissed (just disabled), so the input is never re-created under the user.
+    return tip
+        ? <Tooltip tooltip={numberTip.tooltip} forceVisible={numberTip.forceVisible} disabled={!numberTip.forceVisible} direction="up">{input}</Tooltip>
+        : input;
 };

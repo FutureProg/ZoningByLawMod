@@ -3,7 +3,8 @@
  * don't use commas.
  */
 export const TipIds = {
-    buildingPreview: 'building-preview'
+    buildingPreview: 'building-preview',
+    numberInputs: 'number-inputs'
 } as const;
 
 export type TipId = typeof TipIds[keyof typeof TipIds];

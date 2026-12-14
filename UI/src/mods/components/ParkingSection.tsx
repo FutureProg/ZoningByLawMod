@@ -52,7 +52,7 @@ export const ParkingSection = () => {
             </div>
             <div className={styles.fields}>
                 <AnyNumberField
-                    width={46} value={current.min} low={0} high={MAX_PARKING} anyAt="low"
+                    width={46} value={current.min} low={0} high={MAX_PARKING} anyAt="low" tip
                     ariaLabel={translate('ZBL.Editor.ParkingMin', 'Parking minimum') ?? 'Parking minimum'}
                     onChange={v => send('min', v)}
                 />
