@@ -1,9 +1,5 @@
 import { useState } from 'react';
-import { Button, FOCUS_DISABLED } from 'cs2/ui';
 import styles from './CollapsibleRow.module.scss';
-
-// Set inline so the bundler doesn't try to resolve the game's own asset path.
-const CHEVRON = "url('Media/Glyphs/StrokeArrowDown.svg')";
 
 type Props = {
     label: string;
@@ -17,11 +13,23 @@ export const CollapsibleRow = ({ label, summary, defaultOpen = false, children }
     const [open, setOpen] = useState(defaultOpen);
     return (
         <div className={styles.view}>
-            <Button focusKey={FOCUS_DISABLED} className={styles.header} aria-expanded={open} onSelect={() => setOpen(!open)}>
+            <div
+                role="button"
+                tabIndex={0}
+                className={styles.header}
+                aria-expanded={open}
+                onClick={() => setOpen(!open)}
+                onKeyDown={e => {
+                    // Enter and Space toggle like a native button; Space must not scroll the panel.
+                    if (e.key == 'Enter' || e.key == ' ') { e.preventDefault(); setOpen(!open); }
+                }}
+            >
                 <span className={styles.label}>{label}</span>
                 <span className={styles.summary}>{summary}</span>
-                <span className={open ? styles.chevronOpen : styles.chevron} style={{ maskImage: CHEVRON }} />
-            </Button>
+                <svg viewBox="0 0 14 14" className={open ? styles.chevronOpen : styles.chevron} aria-hidden="true">
+                    <polyline points="3,5 7,9 11,5" stroke="#fff" strokeWidth="2" fill="none" />
+                </svg>
+            </div>
             {open ? <div className={styles.body}>{children}</div> : null}
         </div>
     );

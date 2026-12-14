@@ -14,6 +14,7 @@ import { useLocalization } from 'cs2/l10n';
 import { LandUseSection } from 'mods/components/LandUseSection';
 import { DensitySection } from 'mods/components/DensitySection';
 import { AssetStyleSection } from 'mods/components/AssetStyleSection';
+import { DimensionEditor } from 'mods/components/DimensionEditor/DimensionEditor';
 import { ParkingSection } from 'mods/components/ParkingSection';
 import { PollutionSection } from 'mods/components/PollutionSection';
 
@@ -95,7 +96,7 @@ export const ByLawEditorView = ({ searchQuery, selectedByLaw } : _Props) => {
     const readableName = (key: string) => (key == 'Uses' ? 'LandUse' : key).split(/(?<![A-Z])(?=[A-Z])/).join(' ');
     let listItems = Object.entries(fieldData)
         .filter(([key]) => key != 'Uses' && key != 'LandUse' && key != 'Density' && key != 'AssetStyle' && key != 'AssetPack' && key != 'Theme'
-            && key != 'Parking' && key != 'AirPollutionLevel' && key != 'GroundPollutionLevel' && key != 'NoisePollutionLevel') // Edited in their own sections
+            && key != 'LotWidth' && key != 'LotDepth' && key != 'Parking' && key != 'AirPollutionLevel' && key != 'GroundPollutionLevel' && key != 'NoisePollutionLevel') // Edited in their own sections
         .filter(([key, field]) => !searchQuery
             || readableName(key).toUpperCase().indexOf(searchQuery.toUpperCase()) >= 0
             || (translate(field.label, field.label) ?? '').toUpperCase().indexOf(searchQuery.toUpperCase()) >= 0)
@@ -151,6 +152,7 @@ export const ByLawEditorView = ({ searchQuery, selectedByLaw } : _Props) => {
                 {matches("Land Use", translate("ZBL.ByLawItemType[LandUse]") ?? "") ? <LandUseSection /> : null}
                 {matches("Density", translate("ZBL.ByLawItemType[Density]") ?? "") ? <DensitySection /> : null}
                 {matches("Asset Style", translate("ZBL.ByLawItemType[AssetStyle]") ?? "") ? <AssetStyleSection /> : null}
+                {matches("Lot Size", "Lot Width", "Lot Depth", "Dimensions", translate("ZBL.ByLawItemType[LotWidth]") ?? "", translate("ZBL.ByLawItemType[LotDepth]") ?? "") ? <DimensionEditor /> : null}
                 {matches("Parking", translate("ZBL.ByLawItemType[Parking]") ?? "") ? <ParkingSection /> : null}
                 {matches("Pollution", "Air", "Ground", "Noise", translate("ZBL.Editor.Pollution") ?? "", translate("ZBL.ByLawItemType[AirPollutionLevel]") ?? "", translate("ZBL.ByLawItemType[GroundPollutionLevel]") ?? "", translate("ZBL.ByLawItemType[NoisePollutionLevel]") ?? "", translate("ZBL.Editor.Air") ?? "", translate("ZBL.Editor.Ground") ?? "", translate("ZBL.Editor.Noise") ?? "") ? <PollutionSection /> : null}
                 <div className={classNames(styles.section, styles.stacked)}>

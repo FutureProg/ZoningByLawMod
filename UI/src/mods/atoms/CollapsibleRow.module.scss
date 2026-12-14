@@ -11,6 +11,8 @@
     border-radius: 4rem;
     background-color: rgba(255, 255, 255, 0.12);
     color: inherit;
+    // A div, not a button, so it picks up the panel's font like the labels do (a button would not).
+    cursor: pointer;
     border: none;
     outline: none;
 
@@ -38,13 +40,9 @@
 }
 
 .chevron, .chevronOpen {
-    width: 16rem;
-    height: 16rem;
+    width: 14rem;
+    height: 14rem;
     flex-shrink: 0;
-    background-color: currentColor;
-    mask-size: contain;
-    mask-repeat: no-repeat;
-    mask-position: center;
 }
 .chevronOpen {
     transform: rotate(180deg);

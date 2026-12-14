@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react';
 import { useLocalization } from 'cs2/l10n';
 import { AnyNumberField } from 'mods/atoms/AnyNumberField';
 import { useByLawItem, useByLawScope } from 'mods/hooks/useByLawItem';
-import { readBounds } from 'mods/hooks/readBounds';
+import { readBounds, useHealStaleBounds } from 'mods/hooks/readBounds';
 import { BOUNDS_VALUE_DISABLED, ByLawItemType } from 'mods/types';
 import styles from './ParkingSection.module.scss';
 
@@ -15,6 +15,8 @@ export const ParkingSection = () => {
     const { translate } = useLocalization();
     const { item, setValue } = useByLawItem(ByLawItemType.Parking);
     const scope = useByLawScope();
+    // Repairs an impossible stored pair such as [2, 0]; a deliberate maximum of 0 is left alone.
+    useHealStaleBounds(item, setValue);
 
     const bounds = readBounds(item);
     // A stored minimum of 0 is the same as no minimum, and a maximum of 99 or more reads as "Any".
