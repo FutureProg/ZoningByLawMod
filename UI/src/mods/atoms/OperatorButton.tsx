@@ -78,7 +78,7 @@ export const OperatorButton = ({ operator, operators, onChange, disabled, disabl
 
     return (
         <div ref={ref} className={styles.wrapper}>
-            <Button focusKey={FOCUS_DISABLED} variant="icon" className={disabled ? `${styles.button} ${styles.disabled}` : styles.button}
+            <Button focusKey={FOCUS_DISABLED} variant="icon" className={disabled ? `${styles.button} ${styles.disabled}` : `${styles.button} ${styles.interactive}`}
                 title={current} aria-label={current} disabled={disabled} onSelect={onClick}>
                 <Venn operator={operator} />
             </Button>

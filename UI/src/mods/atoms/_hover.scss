@@ -1,0 +1,7 @@
+// Hover and press feedback shared by the editor's buttons: a white overlay (an inset box-shadow, which sits over
+// the background and under the content) at 22% on hover and 10% while pressed. Selected and unselected buttons
+// both use it, so each keeps its own colour. Leave it off disabled buttons.
+@mixin brighten {
+    &:hover { box-shadow: inset 0 0 0 100rem rgba(255, 255, 255, 0.22); }
+    &:active { box-shadow: inset 0 0 0 100rem rgba(255, 255, 255, 0.10); }
+}

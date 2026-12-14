@@ -1,3 +1,4 @@
+@use 'hover' as *;
 .button {
     display: flex;
     align-items: center;
@@ -7,6 +8,7 @@
     height: 32rem;
     padding: 0;
     border-radius: 4rem;
+    @include brighten;
 }
 
 .icon {

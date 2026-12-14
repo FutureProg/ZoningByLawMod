@@ -18,7 +18,7 @@ export const ToggleIconButton = ({ selected, onToggle, selectedColor = 'rgba(255
     <Button
         focusKey={FOCUS_DISABLED}
         variant="icon"
-        className={fill ? `${styles.button} ${styles.fill}` : styles.button}
+        className={[styles.button, fill ? styles.fill : ''].filter(Boolean).join(' ')}
         style={{ backgroundColor: selected ? selectedColor : 'rgba(255,255,255,0.3)' }}
         aria-pressed={selected}
         title={title}
