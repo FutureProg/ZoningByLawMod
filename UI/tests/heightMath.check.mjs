@@ -53,6 +53,30 @@ for (const [a, b] of [[0, 830], [0, 0], [10, 10], [30, 100], [330, 830], [830, 8
   assert.ok(sc.shapes.length > 20, `shapes at ${a}-${b}`);
   for (const s of sc.shapes) if (s.kind == 'poly') for (const p of s.pts) assert.ok(Number.isFinite(p[0]) && Number.isFinite(p[1]), `finite at ${a}-${b}`);
 }
+
+// Geometry: every label box and shape lies inside the picture's box, in metric and imperial, and axis labels fit their column.
+import { SCENE_W, SCENE_H } from '../src/mods/components/DimensionEditor/heightScene.ts';
+const units = {
+  metric: { fmt: m => m + ' m', axis: m => String(m) },
+  imperial: { fmt: m => Math.round(m * 3.28084).toLocaleString('en-US') + ' ft', axis: m => Math.round(m * 3.28084).toLocaleString('en-US') },
+};
+const longNames = { person: 'Person', house: 'House', tenStorey: '10-storey building', bigBen: 'Big Ben', eiffel: 'Eiffel Tower', cn: 'CN Tower', burj: 'Burj Khalifa' };
+for (const [unit, u] of Object.entries(units)) {
+  for (const [a, b] of [[0, 10], [20, 100], [330, 830], [0, 830], [0, 0], [830, 830]]) {
+    const sc = buildScene({ ...input(a, b), fmt: u.fmt, fmtAxis: u.axis, names: longNames });
+    const where = `${unit} ${a}-${b}`;
+    for (const l of sc.labels) {
+      const h = Math.ceil(l.size * 1.2);
+      assert.ok(l.x >= 0 && l.x + l.w <= SCENE_W && l.y >= 0 && l.y + h <= SCENE_H, `label "${l.text}" inside the box at ${where}`);
+      // Right-aligned axis labels must be wide enough for their text (about 0.58 x the font size per character).
+      if (l.align == 'right') assert.ok(l.text.length * l.size * 0.58 <= l.w, `axis label "${l.text}" fits its column at ${where}`);
+    }
+    for (const s of sc.shapes) {
+      const pts = s.kind == 'poly' ? s.pts : [[s.cx - s.r, s.cy - s.r], [s.cx + s.r, s.cy + s.r]];
+      for (const p of pts) assert.ok(p[0] >= 0 && p[0] <= SCENE_W && p[1] >= 0 && p[1] <= SCENE_H, `shape point ${p} inside the box at ${where}`);
+    }
+  }
+}
 console.log('height scene: all checks passed');
 
 assert.equal(SCENE_MAX, MAX_HEIGHT_M); // the scene's copy of the cap matches the slider's

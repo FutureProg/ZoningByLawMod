@@ -165,7 +165,7 @@ export const HeightTab = () => {
     const scene = buildScene({
         minM: range[0], maxM: range[1], lotLarge, lotSmall,
         setbacks: { left: left.range[0], right: right.range[0], front: front.range[0], rear: rear.range[0] },
-        fmt, anyText: t('ZBL.Editor.Any', 'Any'), streetText: t('ZBL.Editor.Street', 'street'), names,
+        fmt, fmtAxis: (m: number) => String(toDisplay(m)), anyText: t('ZBL.Editor.Any', 'Any'), streetText: t('ZBL.Editor.Street', 'street'), names,
     });
 
     // ----- caption in storeys -----
@@ -231,7 +231,7 @@ export const HeightTab = () => {
                         : <circle key={i} cx={s.cx} cy={s.cy} r={s.r} fill={s.fill} fillOpacity={s.opacity ?? 1} />)}
                 </svg>
                 {scene.labels.map((l, i) => (
-                    <span key={i} className={styles.sceneLabel} style={{ left: l.x + 'rem', top: l.y + 'rem', width: l.w + 'rem', textAlign: l.align, fontSize: l.size + 'rem', color: l.color }}>{l.text}</span>
+                    <div key={i} className={styles.sceneLabel} style={{ left: l.x + 'rem', top: l.y + 'rem', width: l.w + 'rem', textAlign: l.align, fontSize: l.size + 'rem', color: l.color }}>{l.text}</div>
                 ))}
             </div>
             <div className={styles.slider} style={{ width: SCENE_W + 'rem' }}>
