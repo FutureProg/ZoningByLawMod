@@ -59,31 +59,39 @@
     }
 }
 
-// A fixed square that clips the game's colour field. The game's own style gives that field a 40 x 20rem box
-// (and a dark border), which a plain class of ours can't override, so the size is forced here.
+// The colour swatch: a fixed 32 x 22rem rectangle with a white outline, so it never overlaps the hex input. The game's
+// own colour field draws it with a dark inset and a fixed 40 x 20rem box that can't be restyled with a plain class,
+// so our own box draws the colour, edge to edge inside the outline, and the game's field sits on top, invisible,
+// only to open its picker on click.
 .swatch {
     position: relative;
     flex: none;
-    width: 28rem;
-    height: 28rem;
+    width: 32rem;
+    height: 22rem;
     margin-right: 8rem;
-    overflow: hidden;
-    border-radius: 6rem;
 
+    .swatchColour {
+        position: absolute;
+        left: 0;
+        top: 0;
+        width: 32rem;
+        height: 22rem;
+        box-sizing: border-box;
+        border-width: 2rem;
+        border-style: solid;
+        border-color: rgba(255, 255, 255, 0.6);
+        border-radius: 5rem;
+        background-clip: padding-box;
+    }
+    &:hover .swatchColour { border-color: #ffffff; }
     .colorButton {
         position: absolute !important;
         left: 0 !important;
         top: 0 !important;
-        width: 28rem !important;
-        height: 28rem !important;
-        min-width: 28rem !important;
+        width: 32rem !important;
+        height: 22rem !important;
+        min-width: 32rem !important;
         margin: 0 !important;
-        box-sizing: border-box !important;
-        border-width: 2rem !important;
-        border-style: solid !important;
-        border-color: rgba(255, 255, 255, 0.6) !important;
-        border-radius: 6rem !important;
-        &:hover { border-color: #ffffff !important; }
-        > div { width: 100% !important; height: 100% !important; }
+        opacity: 0 !important;
     }
 }

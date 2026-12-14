@@ -83,6 +83,7 @@ export const ByLawEditorView = ({ searchQuery, selectedByLaw } : _Props) => {
                     <label className={styles.sectionLabel}>{translate("ZBL.ByLawItemType[Color]")}</label>
                     <div className={styles.colorRow}>
                         <div className={styles.swatch}>
+                            <div className={styles.swatchColour} style={{ backgroundColor: `rgba(${Math.round(byLawColor[0].r * 255)}, ${Math.round(byLawColor[0].g * 255)}, ${Math.round(byLawColor[0].b * 255)}, ${byLawColor[0].a})` }} />
                             <VanillaComponentResolver.instance.ColorField
                                 value={byLawColor[0]}
                                 onChange={onColorChange}
