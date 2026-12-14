@@ -147,6 +147,7 @@ export const SetbacksTab = () => {
     const small = selBad
         ? { x: eL, y: eT, w: Math.max(lot.w - eL - eR, MIN_BUILDING_M), h: Math.max(lot.d - eT - eB, MIN_BUILDING_M) }
         : { x: eL, y: eT, w: lot.w - eL - eR, h: lot.d - eT - eB };
+    const sharedCorner = small.x + small.w == big.x + big.w && small.y == big.y;
     const lotStyle = (l: Lot, selected: boolean) => ({
         left: PADDING_REM + 'rem', top: lotTop(l) + 'rem', width: l.w * REM_PER_METRE + 'rem', height: l.d * REM_PER_METRE + 'rem',
         opacity: selected ? 1 : 0.4,
@@ -245,6 +246,13 @@ export const SetbacksTab = () => {
                             className={[styles.footprintMax, selBad ? styles.footprintBad : '', anyUnsetMax && !selBad ? styles.footprintGhost : ''].filter(Boolean).join(' ')}
                             style={rect(small.x, small.y, small.w, small.h)}
                         />
+                        {/* min / max tags, kept above the footprints; "min" drops a line when both footprints share a corner */}
+                        <div className={styles.tagBox} style={rect(small.x, small.y, small.w, small.h)}>
+                            <span className={styles.tag} style={{ top: '3rem' }}>{translate('ZBL.Editor.Max', 'max')}</span>
+                        </div>
+                        <div className={styles.tagBox} style={rect(big.x, big.y, big.w, big.h)}>
+                            <span className={styles.tag} style={{ top: sharedCorner ? '14rem' : '3rem' }}>{translate('ZBL.Editor.Min', 'min')}</span>
+                        </div>
                         {/* Lot outlines go over the footprints so they stay visible when a footprint fills the lot. */}
                         <div className={styles.lotLarge} style={lotStyle(lots.large, which == 'large')} />
                         <div className={styles.lotSmall} style={lotStyle(lots.small, which == 'small')} />

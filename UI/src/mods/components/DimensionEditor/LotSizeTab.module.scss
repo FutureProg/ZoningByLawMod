@@ -113,12 +113,12 @@
 }
 .gripMin, .gripMax {
     border-radius: 4rem;
-    box-shadow: 0 0 0 1.5rem rgba(20, 27, 34, 0.8);
+    box-shadow: 0 0 0 2rem #ffffff;
 }
 .gripMin { background-color: $min-line; }
 .gripMax { background-color: $max-line; }
 .gripHit:hover .gripMin, .gripHit:focus .gripMin, .gripHit:hover .gripMax, .gripHit:focus .gripMax {
-    box-shadow: 0 0 0 1.5rem rgba(20, 27, 34, 0.9), 0 0 6rem rgba(255, 255, 255, 0.9);
+    box-shadow: 0 0 0 2rem #ffffff, 0 0 8rem rgba(255, 255, 255, 0.95);
 }
 .legend {
     display: flex;

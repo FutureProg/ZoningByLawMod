@@ -134,14 +134,14 @@
 }
 .gripMin {
     background-color: $min-line;
-    box-shadow: 0 0 0 1.5rem rgba(20, 27, 34, 0.8);
+    box-shadow: 0 0 0 2rem #ffffff;
 }
 .gripMax {
     background-color: $max-line;
-    box-shadow: 0 0 0 1.5rem rgba(20, 27, 34, 0.8);
+    box-shadow: 0 0 0 2rem #ffffff;
 }
 .gripHit:hover .gripMin, .gripHit:focus .gripMin, .gripHit:hover .gripMax, .gripHit:focus .gripMax {
-    box-shadow: 0 0 0 1.5rem rgba(20, 27, 34, 0.9), 0 0 6rem rgba(255, 255, 255, 0.9);
+    box-shadow: 0 0 0 2rem #ffffff, 0 0 8rem rgba(255, 255, 255, 0.95);
 }
 
 .legend {
@@ -173,4 +173,20 @@
     font-weight: bold;
     color: #ffb4a6;
     text-align: center;
+}
+
+// Tiny "min" / "max" tags in the top-right inside corner of the footprints, clipped when a footprint is tiny.
+.tagBox {
+    position: absolute;
+    overflow: hidden;
+    pointer-events: none;
+}
+.tag {
+    position: absolute;
+    right: 3rem;
+    font-size: 10rem;
+    line-height: 1;
+    color: rgba(255, 255, 255, 0.85);
+    text-transform: lowercase;
+    white-space: nowrap;
 }
