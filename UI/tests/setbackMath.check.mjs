@@ -17,14 +17,17 @@ assert.deepEqual(withSetback(base, 'rear', 1, 48, CAP).rear, [0, ANY_MAX]);
 assert.deepEqual(withSetback(base, 'rear', 0, 60, CAP).rear, [48, ANY_MAX]);
 assert.deepEqual(withSetback(base, 'rear', 0, -3, CAP).rear, [0, ANY_MAX]);
 
-// Room left on a 24 x 32 m lot with max setbacks.
-let r = roomLeft({ w: 24, d: 32 }, { ...base, left: [0, 10], right: [0, 11], rear: [0, 10], front: [0, 10] });
-assert.equal(r.w, 3); assert.equal(r.h, 12); assert.equal(r.badX, true); assert.equal(r.badY, false);
-// Exactly 4 m is fine, an open maximum never warns.
-r = roomLeft({ w: 24, d: 32 }, { ...base, left: [0, 10], right: [0, 10], rear: [0, 5], front: [0, 5] });
-assert.equal(r.badX, false);
-r = roomLeft({ w: 24, d: 32 }, { ...base, left: [0, 30], right: [0, ANY_MAX] });
-assert.equal(r.badX, false);
+// Room left comes from the MIN setbacks only. Smallest lot 24 x 8 m, min left/right 4, min front/rear 2: room 16 x 4.
+let r = roomLeft({ w: 24, d: 8 }, { ...base, left: [4, 4], right: [4, 4], rear: [2, 2], front: [2, 2] });
+assert.equal(r.w, 16); assert.equal(r.h, 4); assert.equal(r.badX, false); assert.equal(r.badY, false);
+// Front 3 and rear 2 on a depth of 8 leaves 3: warning on the depth only.
+r = roomLeft({ w: 24, d: 8 }, { ...base, left: [4, 4], right: [4, 4], rear: [2, 2], front: [3, 3] });
+assert.equal(r.h, 3); assert.equal(r.badY, true); assert.equal(r.badX, false);
+// Large maximums with no minimums never warn, and neither do Any minimums.
+r = roomLeft({ w: 24, d: 8 }, { ...base, left: [0, 40], right: [0, 40], rear: [0, 40], front: [0, 40] });
+assert.equal(r.badX, false); assert.equal(r.badY, false);
+r = roomLeft({ w: 24, d: 8 }, base);
+assert.equal(r.badX, false); assert.equal(r.badY, false);
 // Whole metres survive a round trip through the display unit (the tab stores whole metres).
 for (const perMetre of [3, 1 / 0.9144]) {
   for (let m = 0; m <= 48; m++) {

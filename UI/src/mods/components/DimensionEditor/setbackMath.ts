@@ -26,12 +26,13 @@ export const withSetback = (sb: Setbacks, side: Side, idx: 0 | 1, value: number,
     return { ...sb, [side]: range };
 };
 
-/** How much building footprint the MAX setbacks leave on a lot, and whether that is too little. */
+/**
+ * Room left on a lot once the MINIMUM setbacks are taken off, and whether that is too little for a building. Only
+ * the minimums (the required distances) shrink the buildable area: a maximum is just an upper limit, so a large
+ * maximum never leaves a lot without room. An Any minimum is 0.
+ */
 export const roomLeft = (lot: Lot, sb: Setbacks, minBuilding = MIN_BUILDING_M) => {
-    const unsetX = sb.left[1] >= ANY_MAX || sb.right[1] >= ANY_MAX;
-    const unsetY = sb.rear[1] >= ANY_MAX || sb.front[1] >= ANY_MAX;
-    const w = lot.w - sb.left[1] - sb.right[1];
-    const h = lot.d - sb.rear[1] - sb.front[1];
-    // An open maximum can't be judged, so it never raises the warning.
-    return { w, h, badX: !unsetX && w < minBuilding, badY: !unsetY && h < minBuilding, unsetX, unsetY };
+    const w = lot.w - sb.left[0] - sb.right[0];
+    const h = lot.d - sb.rear[0] - sb.front[0];
+    return { w, h, badX: w < minBuilding, badY: h < minBuilding };
 };

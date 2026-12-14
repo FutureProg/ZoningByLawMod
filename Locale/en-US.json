@@ -52,7 +52,7 @@
     "ZBL.Editor.Lot": "Lot",
     "ZBL.Editor.SmallestBuilding": "Smallest building (max setbacks)",
     "ZBL.Editor.LargestBuilding": "Largest building (min setbacks)",
-    "ZBL.Editor.SetbacksNoRoom": "Setbacks leave no room for a building",
+    "ZBL.Editor.SetbacksNoRoom": "Minimum setbacks leave no room for a building",
     "ZBL.Editor.SetbackRearMin": "Rear setback, minimum",
     "ZBL.Editor.SetbackRearMax": "Rear setback, maximum",
     "ZBL.Editor.SetbackFrontMin": "Front setback, minimum",

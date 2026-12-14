@@ -7,7 +7,7 @@ import { readBounds } from 'mods/hooks/readBounds';
 import { BOUNDS_VALUE_DISABLED, ByLawItemType } from 'mods/types';
 import { metresToUnit, unitToMetres, useDistanceUnit, useDistanceUnitLabel } from 'mods/utils';
 import { CELL_METRES, CELL_REM, MAX_CELLS, useCellRange } from './LotSizeTab';
-import { ANY_MAX, Lot, MIN_BUILDING_M, Setbacks, Side, roomLeft, withSetback } from './setbackMath';
+import { ANY_MAX, Lot, Setbacks, Side, roomLeft, withSetback } from './setbackMath';
 import styles from './SetbacksTab.module.scss';
 
 const GRID_REM = MAX_CELLS * CELL_REM + 16; // the grid area, including its 8rem padding
@@ -127,13 +127,14 @@ export const SetbacksTab = () => {
     useEffect(() => () => stopRef.current?.(), []);
 
     // ----- geometry (metres, lot anchored bottom-left; rear is the top edge) -----
+    // Only the MIN setbacks take room away (a max is just an upper limit), so the warning is about them, per lot.
     const room = roomLeft(lot, sb);
     const roomLarge = roomLeft(lots.large, sb);
     const roomSmall = roomLeft(lots.small, sb);
     const badLarge = roomLarge.badX || roomLarge.badY;
     const badSmall = roomSmall.badX || roomSmall.badY;
     const selBad = which == 'large' ? badLarge : badSmall;
-    const anyUnsetMax = room.unsetX || room.unsetY;
+    const anyUnsetMax = SIDES.some(side => sb[side][1] >= ANY_MAX);
     const lotTop = (l: Lot) => PADDING_REM + (MAX_CELLS * CELL_METRES - l.d) * REM_PER_METRE;
     const rect = (x: number, y: number, w: number, h: number) => ({
         left: PADDING_REM + x * REM_PER_METRE + 'rem', top: lotTop(lot) + y * REM_PER_METRE + 'rem',
@@ -144,9 +145,7 @@ export const SetbacksTab = () => {
     const effMax = (side: Side) => sb[side][1] >= ANY_MAX ? sb[side][0] : sb[side][1];
     const big = { x: sb.left[0], y: sb.rear[0], w: lot.w - sb.left[0] - sb.right[0], h: lot.d - sb.rear[0] - sb.front[0] };
     const eL = effMax('left'), eR = effMax('right'), eT = effMax('rear'), eB = effMax('front');
-    const small = selBad
-        ? { x: eL, y: eT, w: Math.max(lot.w - eL - eR, MIN_BUILDING_M), h: Math.max(lot.d - eT - eB, MIN_BUILDING_M) }
-        : { x: eL, y: eT, w: lot.w - eL - eR, h: lot.d - eT - eB };
+    const small = { x: eL, y: eT, w: lot.w - eL - eR, h: lot.d - eT - eB };
     const sharedCorner = small.x + small.w == big.x + big.w && small.y == big.y;
     const lotStyle = (l: Lot, selected: boolean) => ({
         left: PADDING_REM + 'rem', top: lotTop(l) + 'rem', width: l.w * REM_PER_METRE + 'rem', height: l.d * REM_PER_METRE + 'rem',
@@ -199,9 +198,9 @@ export const SetbacksTab = () => {
             <div className={stacked ? styles.fieldsStacked : styles.fieldsRow}>
                 {stacked ? <span className={styles.sideLabel}>{translate(SIDE_LABELS[side][0], SIDE_LABELS[side][1])}</span> : null}
                 <div className={stacked ? styles.pairStacked : styles.pairRow}>
-                    {field(side, 0, false)}
+                    {field(side, 0, invalid)}
                     <span className={styles.to}>{translate('ZBL.Editor.To', 'to')}</span>
-                    {field(side, 1, invalid)}
+                    {field(side, 1, false)}
                     <span className={styles.unit}>{unitLabel}</span>
                 </div>
             </div>
@@ -241,9 +240,9 @@ export const SetbacksTab = () => {
                                 ))}
                             </div>
                         ))}
-                        <div className={styles.footprintMin} style={rect(big.x, big.y, big.w, big.h)} />
+                        <div className={[styles.footprintMin, selBad ? styles.footprintBad : ''].filter(Boolean).join(' ')} style={rect(big.x, big.y, big.w, big.h)} />
                         <div
-                            className={[styles.footprintMax, selBad ? styles.footprintBad : '', anyUnsetMax && !selBad ? styles.footprintGhost : ''].filter(Boolean).join(' ')}
+                            className={[styles.footprintMax, anyUnsetMax ? styles.footprintGhost : ''].filter(Boolean).join(' ')}
                             style={rect(small.x, small.y, small.w, small.h)}
                         />
                         {/* min / max tags, kept above the footprints; "min" drops a line when both footprints share a corner */}
@@ -290,7 +289,7 @@ export const SetbacksTab = () => {
             </div>
             {badLarge || badSmall ? (
                 <div className={styles.warning} role="alert">
-                    {translate('ZBL.Editor.SetbacksNoRoom', 'Setbacks leave no room for a building')}
+                    {translate('ZBL.Editor.SetbacksNoRoom', 'Minimum setbacks leave no room for a building')}
                     {warnNames ? ` (${warnNames})` : ''}
                 </div>
             ) : null}
