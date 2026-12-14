@@ -29,9 +29,28 @@
     }
 }
 
-.label {
+.labelBlock {
     flex: 1;
+    min-width: 0;
+    display: flex;
+    flex-direction: column;
+    align-items: stretch;
+}
+
+.label {
     text-align: left;
+}
+
+// Block-level with its own size and colour, so it can't pick up the title's size or sit on top of it.
+.subtitle {
+    margin-top: 2rem;
+    font-size: 11rem;
+    line-height: 14rem;
+    color: rgba(255, 255, 255, 0.6);
+    text-align: left;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
 }
 
 .summary {
