@@ -33,23 +33,6 @@
     flex-shrink: 0;
 }
 
-// Stacked section (heading above its content).
-.stacked {
-    flex-direction: column;
-    align-items: stretch;
-}
-
-.sectionHeading {
-    margin-bottom: 8rem;
-    font-weight: bold;
-    color: var(--textColor);
-}
-
-.constraintList {
-    display: flex;
-    flex-direction: column;
-}
-
 .colorRow {
     display: flex;
     flex: 1;

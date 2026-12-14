@@ -34,7 +34,6 @@
     "ZBL.ByLawItemType[NoisePollutionLevel]": "Noise Pollution Level",
     "ZBL.ByLawItemType[Name]": "Name",
     "ZBL.ByLawItemType[Color]": "Colour",
-    "ZBL.Editor.OtherConstraints": "Other constraints",
     "ZBL.Editor.SelectLandUseFirst": "Select a land use first",
     "ZBL.Editor.SelectDensityFirst": "Select a density first",
     "ZBL.Editor.SelectStyleFirst": "Select a style first",
