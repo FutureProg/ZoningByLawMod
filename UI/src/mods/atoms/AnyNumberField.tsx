@@ -16,6 +16,8 @@ type Props = {
     width?: number;
     /** Tints the field red (used when this value causes a warning). */
     invalid?: boolean;
+    /** Accessible name for the input (it is not tied to a visible <label>). */
+    ariaLabel?: string;
     onChange: (value: number | null) => void;
 };
 
@@ -24,7 +26,7 @@ type Props = {
  * mouse wheel while the field is focused (so scrolling the panel never changes it). The value is sent after a
  * short pause (every change recounts eligible buildings) and on blur or Enter.
  */
-export const AnyNumberField = ({ value, low, high, anyAt, width = 38, invalid, onChange }: Props) => {
+export const AnyNumberField = ({ value, low, high, anyAt, width = 38, invalid, ariaLabel, onChange }: Props) => {
     const { translate } = useLocalization();
     const anyText = translate('ZBL.Editor.Any', 'Any') ?? 'Any';
     const anyValue = anyAt == 'low' ? low : high;
@@ -34,9 +36,11 @@ export const AnyNumberField = ({ value, low, high, anyAt, width = 38, invalid, o
     const [draft, setDraft] = useState<number>(toNumber(value));
     const [text, setText] = useState<string | undefined>(undefined);
     const [focused, setFocused] = useState(false);
-    useEffect(() => { setDraft(toNumber(value)); setText(undefined); }, [value, anyValue]);
+    const scope = useByLawScope();
+    // Reset on a new value, and on another by-law, so a stale edit is never written to the wrong one.
+    useEffect(() => { setDraft(toNumber(value)); setText(undefined); }, [value, anyValue, scope]);
 
-    const { schedule, flush } = useDebouncedSend<number | null>(onChange, useByLawScope());
+    const { schedule, flush } = useDebouncedSend<number | null>(onChange, scope);
 
     const clamp = (n: number) => Math.min(high, Math.max(low, n));
     const step = (delta: number) => {
@@ -64,7 +68,18 @@ export const AnyNumberField = ({ value, low, high, anyAt, width = 38, invalid, o
             type="text"
             value={text ?? (isAny ? anyText : String(draft))}
             onFocus={() => { setFocused(true); setText(draft == anyValue ? '' : String(draft)); }}
-            onChange={e => setText(e.target.value)}
+            aria-label={ariaLabel}
+            onChange={e => {
+                const typed = e.target.value;
+                setText(typed);
+                // A number typed so far counts straight away (sent after the pause); an empty box waits for blur or Enter.
+                if (typed.trim() != '') {
+                    const parsed = parseFieldText(typed);
+                    const next = parsed == 'any' ? anyValue : clamp(parsed);
+                    setDraft(next);
+                    schedule(toValue(next));
+                }
+            }}
             onBlur={() => { setFocused(false); commitText(); }}
             onKeyDown={e => {
                 if (e.key == 'Enter') commitText();

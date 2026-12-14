@@ -68,6 +68,8 @@
     "ZBL.Editor.Rear": "rear",
     "ZBL.Editor.Front": "front",
     "ZBL.Editor.Spaces": "spaces",
+    "ZBL.Editor.ParkingMin": "Parking minimum",
+    "ZBL.Editor.ParkingMax": "Parking maximum",
     "ZBL.Editor.To": "to",
     "ZBL.Editor.Min": "Min",
     "ZBL.Editor.Max": "Max",
