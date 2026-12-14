@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { useLocalization } from 'cs2/l10n';
 import { AnyNumberField } from 'mods/atoms/AnyNumberField';
-import { useByLawItem } from 'mods/hooks/useByLawItem';
+import { useByLawItem, useByLawScope, useDebouncedSend } from 'mods/hooks/useByLawItem';
 import { readBounds, useHealStaleBounds } from 'mods/hooks/readBounds';
 import { BOUNDS_VALUE_DISABLED, ByLawItemType } from 'mods/types';
 import { maxMetresToCells, minMetresToCells } from 'mods/hooks/boundValues';
@@ -44,17 +44,14 @@ export const useCellRange = (type: ByLawItemType) => {
     return { minShown, maxShown, noWholeCell, send };
 };
 
-/** "[min] to [max]" for one dimension. Keeps min <= max by pulling the other end along. */
-const MinToMax = ({ range }: { range: ReturnType<typeof useCellRange> }) => {
+/** "[min] to [max]" for one dimension; edits go through the tab, which keeps min <= max by pulling the other end along. */
+const MinToMax = ({ minShown, maxShown, onMin, onMax }: { minShown: number | null; maxShown: number | null; onMin: (v: number | null) => void; onMax: (v: number | null) => void }) => {
     const { translate } = useLocalization();
-    const { minShown, maxShown, send } = range;
     return (
         <>
-            <AnyNumberField width={46} value={minShown} low={1} high={MAX_CELLS} anyAt="low"
-                onChange={v => send(v ?? undefined, v != null && maxShown != null && v > maxShown ? v : maxShown ?? undefined)} />
+            <AnyNumberField width={46} value={minShown} low={1} high={MAX_CELLS} anyAt="low" onChange={onMin} />
             <span className={styles.to}>{translate('ZBL.Editor.To', 'to')}</span>
-            <AnyNumberField width={46} value={maxShown} low={1} high={MAX_CELLS} anyAt="high"
-                onChange={v => send(v != null && minShown != null && v < minShown ? v : minShown ?? undefined, v ?? undefined)} />
+            <AnyNumberField width={46} value={maxShown} low={1} high={MAX_CELLS} anyAt="high" onChange={onMax} />
         </>
     );
 };
@@ -83,7 +80,7 @@ const withEdge = (c: Cells, edge: Edge, value: number): Cells => {
 };
 
 /** A small white grip on a lot edge. Dragged with window-level listeners (no pointer capture) or stepped with arrow keys. */
-const Grip = ({ edge, cells, onDragStart, onStep }: { edge: Edge; cells: Cells; onDragStart: (edge: Edge, x: number, y: number) => void; onStep: (edge: Edge, delta: number) => void }) => {
+const Grip = ({ edge, cells, onDragStart, onStep, onStepDone }: { edge: Edge; cells: Cells; onDragStart: (edge: Edge, x: number, y: number) => void; onStep: (edge: Edge, delta: number) => void; onStepDone: () => void }) => {
     const { translate } = useLocalization();
     const horizontal = edge == 'maxWidth' || edge == 'minWidth'; // moves a right edge
     const small = edge == 'minWidth' || edge == 'minDepth';
@@ -112,12 +109,14 @@ const Grip = ({ edge, cells, onDragStart, onStep }: { edge: Edge; cells: Cells; 
             aria-valuenow={value}
             className={styles.gripHit}
             style={{ cursor: horizontal ? 'ew-resize' : 'ns-resize', left: cx - half + 'rem', bottom: cy - half + 'rem', width: GRIP_HIT_REM + 'rem', height: GRIP_HIT_REM + 'rem' }}
-            onMouseDown={e => { e.preventDefault(); e.stopPropagation(); onDragStart(edge, e.clientX, e.clientY); }}
+            onMouseDown={e => { if (e.button != 0) return; e.preventDefault(); e.stopPropagation(); e.currentTarget.focus(); onDragStart(edge, e.clientX, e.clientY); }}
             onKeyDown={e => {
                 const inc = e.key == 'ArrowRight' || e.key == 'ArrowUp';
                 const dec = e.key == 'ArrowLeft' || e.key == 'ArrowDown';
                 if (inc || dec) { e.preventDefault(); onStep(edge, inc ? 1 : -1); }
             }}
+            onKeyUp={onStepDone}
+            onBlur={onStepDone}
         >
             <div className={edge.startsWith('max') ? styles.gripMax : styles.gripMin} style={horizontal ? { width: GRIP_BAR_THICK_REM + 'rem', height: GRIP_BAR_LONG_REM + 'rem' } : { width: GRIP_BAR_LONG_REM + 'rem', height: GRIP_BAR_THICK_REM + 'rem' }} />
         </div>
@@ -125,7 +124,7 @@ const Grip = ({ edge, cells, onDragStart, onStep }: { edge: Edge; cells: Cells; 
 };
 
 /** Top-down 6 x 6 preview of 8 m cells; lots are anchored bottom-left, with the front of the parcel at the bottom. */
-const Preview = ({ cells: c, onDragStart, onStep, gridRef }: { cells: Cells; onDragStart: (edge: Edge, x: number, y: number) => void; onStep: (edge: Edge, delta: number) => void; gridRef: React.RefObject<HTMLDivElement> }) => {
+const Preview = ({ cells: c, onDragStart, onStep, onStepDone, gridRef }: { cells: Cells; onDragStart: (edge: Edge, x: number, y: number) => void; onStep: (edge: Edge, delta: number) => void; onStepDone: () => void; gridRef: React.RefObject<HTMLDivElement> }) => {
     const { translate } = useLocalization();
     const grid = Array.from({ length: MAX_CELLS });
     return (
@@ -148,10 +147,10 @@ const Preview = ({ cells: c, onDragStart, onStep, gridRef }: { cells: Cells; onD
                     <span className={styles.lotTag}>{translate('ZBL.Editor.Min', 'min')}</span>
                 </div>
                 {/* Grips last so they sit above both lots; the smallest lot's are above the largest's. */}
-                <Grip edge="maxWidth" cells={c} onDragStart={onDragStart} onStep={onStep} />
-                <Grip edge="maxDepth" cells={c} onDragStart={onDragStart} onStep={onStep} />
-                <Grip edge="minWidth" cells={c} onDragStart={onDragStart} onStep={onStep} />
-                <Grip edge="minDepth" cells={c} onDragStart={onDragStart} onStep={onStep} />
+                <Grip edge="maxWidth" cells={c} onDragStart={onDragStart} onStep={onStep} onStepDone={onStepDone} />
+                <Grip edge="maxDepth" cells={c} onDragStart={onDragStart} onStep={onStep} onStepDone={onStepDone} />
+                <Grip edge="minWidth" cells={c} onDragStart={onDragStart} onStep={onStep} onStepDone={onStepDone} />
+                <Grip edge="minDepth" cells={c} onDragStart={onDragStart} onStep={onStep} onStepDone={onStepDone} />
             </div>
             <div className={styles.edge}>{translate('ZBL.Editor.Front', 'front')}</div>
         </div>
@@ -178,30 +177,49 @@ export const LotSizeTab = () => {
         minWidth: width.minShown ?? 1, maxWidth: width.maxShown ?? MAX_CELLS,
         minDepth: depth.minShown ?? 1, maxDepth: depth.maxShown ?? MAX_CELLS,
     };
-    // While dragging, the preview and inputs follow a local copy; the value is sent on release.
-    const [dragCells, setDragCells] = useState<Cells | undefined>(undefined);
+    // The cells as the user last made them. They stand in for the stored ones until the game reports the same values
+    // back (or 2 s pass), so edits made before that round trip build on each other instead of on stale data.
+    const [local, setLocal] = useState<Cells | undefined>(undefined);
     const dragRef = useRef<{ edge: Edge; x: number; y: number; startValue: number; current: Cells } | undefined>(undefined);
-    const cells = dragCells ?? stored;
+    const cells = local ?? stored;
+    const cellsRef = useRef(cells);
+    cellsRef.current = cells;
     const latest = useRef({ width, depth, stored });
     latest.current = { width, depth, stored };
+    const scope = useByLawScope();
 
-    const commit = (c: Cells) => {
+    const storedKey = Object.values(stored).join(',');
+    useEffect(() => {
+        if (local && !dragRef.current && (Object.keys(stored) as (keyof Cells)[]).every(k => local[k] == stored[k])) setLocal(undefined);
+    }, [storedKey]);
+    useEffect(() => {
+        if (!local || dragRef.current) return;
+        const timer = setTimeout(() => setLocal(undefined), 2000);
+        return () => clearTimeout(timer);
+    }, [local]);
+
+    const send = (c: Cells) => {
         const { width: w, depth: d } = latest.current;
         // 1 is the minimum "Any" and 6 the maximum "Any".
         w.send(c.minWidth <= 1 ? undefined : c.minWidth, c.maxWidth >= MAX_CELLS ? undefined : c.maxWidth);
         d.send(c.minDepth <= 1 ? undefined : c.minDepth, c.maxDepth >= MAX_CELLS ? undefined : c.maxDepth);
     };
-
+    // Arrow keys pile up quickly, so they send after a pause; what is sent is whatever the cells are by then.
+    const keySend = useDebouncedSend<null>(() => send(cellsRef.current), scope);
+    const commit = (next: Cells) => { cellsRef.current = next; setLocal(next); send(next); };
     const onStep = (edge: Edge, delta: number) => {
-        const c = latest.current.stored;
-        const cur = c[edge];
-        commit(withEdge(c, edge, cur + delta));
+        const next = withEdge(cellsRef.current, edge, cellsRef.current[edge] + delta);
+        cellsRef.current = next;
+        setLocal(next);
+        keySend.schedule(null);
     };
+    /** A field edit: null is Any (1 for a minimum, 6 for a maximum). */
+    const editEdge = (edge: Edge, v: number | null) => commit(withEdge(cellsRef.current, edge, v ?? (edge.startsWith('min') ? 1 : MAX_CELLS)));
 
     const stopRef = useRef<(() => void) | undefined>(undefined);
     const onDragStart = (edge: Edge, x: number, y: number) => {
         stopRef.current?.();
-        const start = latest.current.stored;
+        const start = cellsRef.current;
         dragRef.current = { edge, x, y, startValue: start[edge], current: start };
         const move = (e: MouseEvent) => {
             const drag = dragRef.current;
@@ -215,16 +233,16 @@ export const LotSizeTab = () => {
             // where it was pushed when the knob comes back in (same as releasing and dragging again).
             const next = withEdge(drag.current, drag.edge, Math.round(drag.startValue + delta));
             drag.current = next;
-            setDragCells(next);
+            setLocal(next);
         };
-        const finish = (send: boolean) => {
+        const finish = (sendIt: boolean) => {
             window.removeEventListener('mousemove', move);
             window.removeEventListener('mouseup', up);
             stopRef.current = undefined;
             const drag = dragRef.current;
             dragRef.current = undefined;
-            if (send && drag) commit(drag.current);
-            setDragCells(undefined);
+            if (sendIt && drag) commit(drag.current);
+            else setLocal(undefined);
         };
         const up = () => finish(true);
         window.addEventListener('mousemove', move);
@@ -233,32 +251,24 @@ export const LotSizeTab = () => {
     };
     useEffect(() => () => stopRef.current?.(), []);
 
-    // Inputs show the live drag values.
-    const shown = (min: number, max: number, send: typeof width.send, noWholeCell: boolean) => ({
-        minShown: min <= 1 ? null : min,
-        maxShown: max >= MAX_CELLS ? null : max,
-        noWholeCell,
-        send,
-    });
-    const widthShown = shown(cells.minWidth, cells.maxWidth, width.send, width.noWholeCell);
-    const depthShown = shown(cells.minDepth, cells.maxDepth, depth.send, depth.noWholeCell);
+    // Inputs show the live values.
+    const shownMin = (n: number) => (n <= 1 ? null : n);
+    const shownMax = (n: number) => (n >= MAX_CELLS ? null : n);
 
     return (
         <div className={styles.view}>
             <div className={styles.middle}>
                 <div className={styles.depthColumn}>
                     <span className={styles.caption}>{translate('ZBL.Editor.DepthCells', 'depth, in cells')}</span>
-                    <AnyNumberField width={46} value={depthShown.minShown} low={1} high={MAX_CELLS} anyAt="low"
-                        onChange={v => depth.send(v ?? undefined, v != null && depthShown.maxShown != null && v > depthShown.maxShown ? v : depthShown.maxShown ?? undefined)} />
+                    <AnyNumberField width={46} value={shownMin(cells.minDepth)} low={1} high={MAX_CELLS} anyAt="low" onChange={v => editEdge('minDepth', v)} />
                     <span className={styles.toStacked}>{translate('ZBL.Editor.To', 'to')}</span>
-                    <AnyNumberField width={46} value={depthShown.maxShown} low={1} high={MAX_CELLS} anyAt="high"
-                        onChange={v => depth.send(v != null && depthShown.minShown != null && v < depthShown.minShown ? v : depthShown.minShown ?? undefined, v ?? undefined)} />
+                    <AnyNumberField width={46} value={shownMax(cells.maxDepth)} low={1} high={MAX_CELLS} anyAt="high" onChange={v => editEdge('maxDepth', v)} />
                 </div>
-                <Preview cells={cells} onDragStart={onDragStart} onStep={onStep} gridRef={gridRef} />
+                <Preview cells={cells} onDragStart={onDragStart} onStep={onStep} onStepDone={() => keySend.flush()} gridRef={gridRef} />
                 <div className={styles.spacer} />
             </div>
             <div className={styles.widthRow}>
-                <MinToMax range={widthShown} />
+                <MinToMax minShown={shownMin(cells.minWidth)} maxShown={shownMax(cells.maxWidth)} onMin={v => editEdge('minWidth', v)} onMax={v => editEdge('maxWidth', v)} />
             </div>
             <span className={styles.caption}>{translate('ZBL.Editor.WidthCells', 'width, in cells')}</span>
             {width.noWholeCell || depth.noWholeCell ? (

@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import { Button, FOCUS_DISABLED } from 'cs2/ui';
 import { useLocalization } from 'cs2/l10n';
 import { AnyNumberField } from 'mods/atoms/AnyNumberField';
-import { useByLawItem } from 'mods/hooks/useByLawItem';
+import { useByLawItem, useByLawScope, useDebouncedSend } from 'mods/hooks/useByLawItem';
 import { readBounds, useHealStaleBounds } from 'mods/hooks/readBounds';
 import { BOUNDS_VALUE_DISABLED, ByLawItemType } from 'mods/types';
 import { metresToUnit, unitToMetres, useDistanceUnit, useDistanceUnitLabel } from 'mods/utils';
@@ -76,29 +76,56 @@ export const SetbacksTab = () => {
     // A stored maximum at or beyond the lot is the same as no maximum.
     SIDES.forEach(side => { if (storedSb[side][1] >= capOf(side)) storedSb[side] = [storedSb[side][0], ANY_MAX]; });
 
-    const [dragSb, setDragSb] = useState<Setbacks | undefined>(undefined);
-    const sb = dragSb ?? storedSb;
+    // The setbacks as the user last made them. They stand in for the stored ones until the game reports the same
+    // values back (or 2 s pass), so edits made before that round trip build on each other instead of on stale data.
+    const [local, setLocal] = useState<Setbacks | undefined>(undefined);
+    const sb = local ?? storedSb;
+    const sbRef = useRef(sb);
+    sbRef.current = sb;
     const latest = useRef({ ranges, storedSb, capOf });
     latest.current = { ranges, storedSb, capOf };
     const dragRef = useRef<Drag | undefined>(undefined);
     const stopRef = useRef<(() => void) | undefined>(undefined);
+    const scope = useByLawScope();
 
-    /** Sends each side whose value changed (one setValue per side, so one recount per change). */
-    const commit = (next: Setbacks) => {
+    const storedKey = SIDES.map(side => storedSb[side].join(',')).join('|');
+    useEffect(() => {
+        if (local && !dragRef.current && SIDES.every(side => local[side][0] == storedSb[side][0] && local[side][1] == storedSb[side][1])) setLocal(undefined);
+    }, [storedKey]);
+    useEffect(() => {
+        if (!local || dragRef.current) return;
+        const timer = setTimeout(() => setLocal(undefined), 2000);
+        return () => clearTimeout(timer);
+    }, [local]);
+
+    const sentRef = useRef<Partial<Setbacks>>({});
+    useEffect(() => { if (!local) sentRef.current = {}; }, [local]);
+    /** Sends each side whose value differs from the stored one (one setValue per side, so one recount per change). */
+    const send = (next: Setbacks) => {
         const { ranges: r, storedSb: stored, capOf: cap } = latest.current;
         SIDES.forEach(side => {
-            if (next[side][0] != stored[side][0] || next[side][1] != stored[side][1]) {
+            // Compared with what was last sent for the side, so a side isn't sent again while its value is in flight.
+            const base = sentRef.current[side] ?? stored[side];
+            if (next[side][0] != base[0] || next[side][1] != base[1]) {
+                sentRef.current[side] = next[side];
                 r[side].send(next[side][0], next[side][1], cap(side));
             }
         });
     };
-    const setEnd = (side: Side, idx: 0 | 1, metres: number) => commit(withSetback(latest.current.storedSb, side, idx, metres, latest.current.capOf(side)));
+    // Arrow keys pile up quickly, so they send after a pause; what is sent is whatever the setbacks are by then.
+    const keySend = useDebouncedSend<null>(() => send(sbRef.current), scope);
+    const setEnd = (side: Side, idx: 0 | 1, metres: number) => {
+        const next = withSetback(sbRef.current, side, idx, metres, latest.current.capOf(side));
+        sbRef.current = next;
+        setLocal(next);
+        send(next);
+    };
 
     /** An open maximum is drawn on the same edge as its minimum (the lot edge when that is 0), and a drag of it starts there. */
     const ghostMax = (side: Side, from: Setbacks) => from[side][0];
     const onDragStart = (side: Side, idx: 0 | 1, x: number, y: number) => {
         stopRef.current?.();
-        const start = latest.current.storedSb;
+        const start = sbRef.current;
         dragRef.current = { side, idx, x, y, startValue: start[side][idx] >= ANY_MAX ? ghostMax(side, start) : start[side][idx], current: start };
         const move = (e: MouseEvent) => {
             const drag = dragRef.current;
@@ -110,16 +137,16 @@ export const SetbacksTab = () => {
             // Built on the latest state so a limit that was pushed along stays pushed within one drag.
             const next = withSetback(drag.current, drag.side, drag.idx, Math.round(drag.startValue + delta), latest.current.capOf(drag.side));
             drag.current = next;
-            setDragSb(next);
+            setLocal(next);
         };
-        const finish = (send: boolean) => {
+        const finish = (sendIt: boolean) => {
             window.removeEventListener('mousemove', move);
             window.removeEventListener('mouseup', up);
             stopRef.current = undefined;
             const drag = dragRef.current;
             dragRef.current = undefined;
-            if (send && drag) commit(drag.current);
-            setDragSb(undefined);
+            if (sendIt && drag) { sbRef.current = drag.current; send(drag.current); }
+            else setLocal(undefined);
         };
         const up = () => finish(true);
         window.addEventListener('mousemove', move);
@@ -179,7 +206,10 @@ export const SetbacksTab = () => {
         const dir = a.axis == 'x' ? ({ ArrowLeft: -1, ArrowRight: 1 } as Record<string, number>)[key] : ({ ArrowUp: -1, ArrowDown: 1 } as Record<string, number>)[key];
         if (dir == undefined) return false;
         const cur = sb[side][idx] >= ANY_MAX ? ghostMax(side, sb) : sb[side][idx];
-        setEnd(side, idx, cur + a.sign * dir);
+        const next = withSetback(sbRef.current, side, idx, cur + a.sign * dir, latest.current.capOf(side));
+        sbRef.current = next;
+        setLocal(next);
+        keySend.schedule(null);
         return true;
     };
 
@@ -275,8 +305,10 @@ export const SetbacksTab = () => {
                                     aria-valuenow={sb[side][idx] >= ANY_MAX ? capOf(side) : sb[side][idx]}
                                     className={styles.gripHit}
                                     style={{ left: p.left + 'rem', top: p.top + 'rem', width: GRIP_HIT_REM + 'rem', height: GRIP_HIT_REM + 'rem' }}
-                                    onMouseDown={e => { e.preventDefault(); e.stopPropagation(); onDragStart(side, idx, e.clientX, e.clientY); }}
+                                    onMouseDown={e => { if (e.button != 0) return; e.preventDefault(); e.stopPropagation(); e.currentTarget.focus(); onDragStart(side, idx, e.clientX, e.clientY); }}
                                     onKeyDown={e => { if (stepKey(side, idx, e.key)) e.preventDefault(); }}
+                                    onKeyUp={() => keySend.flush()}
+                                    onBlur={() => keySend.flush()}
                                 >
                                     <div className={idx == 0 ? styles.gripMin : styles.gripMax} style={p.horizontalBar ? { width: '28rem', height: '8rem' } : { width: '8rem', height: '28rem' }} />
                                 </div>
