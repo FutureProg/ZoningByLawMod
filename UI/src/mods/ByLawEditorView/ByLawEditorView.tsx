@@ -82,11 +82,13 @@ export const ByLawEditorView = ({ searchQuery, selectedByLaw } : _Props) => {
                 <div className={classNames(styles.section, { [styles.invisible]: !matches("Color", "Colour") })}>
                     <label className={styles.sectionLabel}>{translate("ZBL.ByLawItemType[Color]")}</label>
                     <div className={styles.colorRow}>
-                        <VanillaComponentResolver.instance.ColorField
-                            value={byLawColor[0]}
-                            onChange={onColorChange}
-                            className={styles.colorButton}
-                        />
+                        <div className={styles.swatch}>
+                            <VanillaComponentResolver.instance.ColorField
+                                value={byLawColor[0]}
+                                onChange={onColorChange}
+                                className={styles.colorButton}
+                            />
+                        </div>
                         <input
                             type={'text'}
                             value={colorText}
