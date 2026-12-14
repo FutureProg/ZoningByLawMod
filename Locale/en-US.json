@@ -37,6 +37,8 @@
     "ZBL.Editor.OtherConstraints": "Other constraints",
     "ZBL.Editor.SelectLandUseFirst": "Select a land use first",
     "ZBL.Editor.SelectDensityFirst": "Select a density first",
+    "ZBL.Editor.SelectStyleFirst": "Select a style first",
+    "ZBL.Editor.AnyStyle": "Any style",
     "ZBL.ByLawItemType[AssetPack]": "Asset Pack",
     "ZBL.ByLawItemType[Density]": "Density",
     "ZBL.ByLawItemType[Theme]": "Theme",

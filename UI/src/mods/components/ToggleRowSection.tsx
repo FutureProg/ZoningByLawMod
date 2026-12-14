@@ -2,8 +2,7 @@ import { ReactNode } from 'react';
 import { useLocalization } from 'cs2/l10n';
 import { ToggleIconButton } from 'mods/atoms/ToggleIconButton';
 import { OperatorButton } from 'mods/atoms/OperatorButton';
-import { useByLawItem } from 'mods/hooks/useByLawItem';
-import { orderOperators, usePendingSelection } from 'mods/hooks/toggleRowHelpers';
+import { useMultiSelectItem } from 'mods/hooks/toggleRowHelpers';
 import { ByLawItemType, ByLawPropertyOperator } from 'mods/types';
 import styles from './ToggleRowSection.module.scss';
 
@@ -28,24 +27,7 @@ type Props = {
  */
 export const ToggleRowSection = ({ itemType, labelKey, order, operatorOrder, selectedColor, renderIcon, disabledKey, disabledFallback }: Props) => {
     const { translate } = useLocalization();
-    const { enabled, item, fieldData, setValue, setOperator, disable } = useByLawItem(itemType);
-
-    const raw = (fieldData as any)?.value;
-    const bound: number[] = !enabled ? [] : Array.isArray(raw) ? raw : raw != null ? [raw] : [];
-    const { selection: selected, apply } = usePendingSelection(bound);
-    const rank = (v: number) => { const i = order.indexOf(v); return i < 0 ? order.length : i; };
-    const options = [...(fieldData?.options ?? [])].sort((a, b) => rank(a.value) - rank(b.value));
-    const operators = orderOperators((fieldData?.operatorOptions ?? []).map(o => o.value), operatorOrder);
-
-    const toggle = (value: number) => {
-        const next = selected.includes(value) ? selected.filter(v => v != value) : [...selected, value];
-        apply(next);
-        if (next.length == 0) {
-            disable();
-        } else {
-            setValue(next);
-        }
-    };
+    const { enabled, selected, options, operators, operator, toggle, setOperator } = useMultiSelectItem(itemType, operatorOrder, order);
 
     return (
         <div className={styles.view}>
@@ -66,7 +48,7 @@ export const ToggleRowSection = ({ itemType, labelKey, order, operatorOrder, sel
                     <>
                         <div className={styles.divider} />
                         <OperatorButton
-                            operator={(enabled ? item?.propertyOperator : undefined) ?? fieldData?.selectedOperator ?? operators[0]}
+                            operator={operator}
                             operators={operators}
                             disabled={!enabled}
                             disabledTitle={translate(disabledKey, disabledFallback) ?? undefined}

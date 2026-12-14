@@ -1,7 +1,8 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { useValue } from 'cs2/api';
 import { selectedByLaw$ } from 'mods/bindings';
-import { ByLawPropertyOperator } from 'mods/types';
+import { ByLawItemType, ByLawPropertyOperator } from 'mods/types';
+import { useByLawItem } from './useByLawItem';
 
 const PENDING_SELECTION_TIMEOUT_MS = 2000;
 
@@ -50,4 +51,30 @@ export const usePendingSelection = (bound: number[]) => {
 
     useEffect(() => clear, [clear]);
     return { selection, apply };
+};
+
+/**
+ * Everything a multi-select constraint row needs: the options, the current (pending-aware) selection, a
+ * toggle that enables/disables the constraint as needed, and the ordered operators.
+ */
+export const useMultiSelectItem = (itemType: ByLawItemType, operatorOrder: ByLawPropertyOperator[], optionOrder: number[] = []) => {
+    const { enabled, item, fieldData, setValue, setOperator, disable } = useByLawItem(itemType);
+    const raw = (fieldData as any)?.value;
+    const bound: number[] = !enabled ? [] : Array.isArray(raw) ? raw : raw != null ? [raw] : [];
+    const { selection, apply } = usePendingSelection(bound);
+    const rank = (v: number) => { const i = optionOrder.indexOf(v); return i < 0 ? optionOrder.length : i; };
+    const options = [...(fieldData?.options ?? [])].sort((a, b) => rank(a.value) - rank(b.value));
+    const operators = orderOperators((fieldData?.operatorOptions ?? []).map(o => o.value), operatorOrder);
+
+    const toggle = (value: number) => {
+        const next = selection.includes(value) ? selection.filter(v => v != value) : [...selection, value];
+        apply(next);
+        if (next.length == 0) {
+            disable();
+        } else {
+            setValue(next);
+        }
+    };
+    const operator = (enabled ? item?.propertyOperator : undefined) ?? fieldData?.selectedOperator ?? operators[0];
+    return { enabled, selected: selection, options, operators, operator, toggle, setOperator };
 };

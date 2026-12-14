@@ -13,6 +13,7 @@ import * as utils from 'mods/utils';
 import { useLocalization } from 'cs2/l10n';
 import { LandUseSection } from 'mods/components/LandUseSection';
 import { DensitySection } from 'mods/components/DensitySection';
+import { AssetStyleSection } from 'mods/components/AssetStyleSection';
 
 interface _Props {
     searchQuery?: string;
@@ -91,7 +92,7 @@ export const ByLawEditorView = ({ searchQuery, selectedByLaw } : _Props) => {
     
     const readableName = (key: string) => (key == 'Uses' ? 'LandUse' : key).split(/(?<![A-Z])(?=[A-Z])/).join(' ');
     let listItems = Object.entries(fieldData)
-        .filter(([key]) => key != 'Uses' && key != 'LandUse' && key != 'Density') // Edited in their own sections
+        .filter(([key]) => key != 'Uses' && key != 'LandUse' && key != 'Density' && key != 'AssetStyle' && key != 'AssetPack' && key != 'Theme') // Edited in their own sections
         .filter(([key, field]) => !searchQuery
             || readableName(key).toUpperCase().indexOf(searchQuery.toUpperCase()) >= 0
             || (translate(field.label, field.label) ?? '').toUpperCase().indexOf(searchQuery.toUpperCase()) >= 0)
@@ -146,6 +147,7 @@ export const ByLawEditorView = ({ searchQuery, selectedByLaw } : _Props) => {
                 </div>
                 {matches("Land Use", translate("ZBL.ByLawItemType[LandUse]") ?? "") ? <LandUseSection /> : null}
                 {matches("Density", translate("ZBL.ByLawItemType[Density]") ?? "") ? <DensitySection /> : null}
+                {matches("Asset Style", translate("ZBL.ByLawItemType[AssetStyle]") ?? "") ? <AssetStyleSection /> : null}
                 <div className={classNames(styles.section, styles.stacked)}>
                     <div className={styles.sectionHeading}>{otherTitle}</div>
                     <div className={styles.constraintList}>
