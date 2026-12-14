@@ -112,7 +112,7 @@ const Grip = ({ edge, cells, onDragStart, onStep }: { edge: Edge; cells: Cells; 
                 if (inc || dec) { e.preventDefault(); onStep(edge, inc ? 1 : -1); }
             }}
         >
-            <div className={styles.gripBar} style={horizontal ? { width: '8rem', height: '28rem' } : { width: '28rem', height: '8rem' }} />
+            <div className={edge.startsWith('max') ? styles.gripMax : styles.gripMin} style={horizontal ? { width: '8rem', height: '28rem' } : { width: '28rem', height: '8rem' }} />
         </div>
     );
 };

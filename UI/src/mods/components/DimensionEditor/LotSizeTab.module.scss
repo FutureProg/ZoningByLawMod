@@ -1,3 +1,4 @@
+@use "colours" as *;
 .view {
     display: flex;
     flex-direction: column;
@@ -110,13 +111,13 @@
     align-items: center;
     justify-content: center;
 }
-.gripBar {
-    background-color: rgba(255, 255, 255, 0.92);
+.gripMin, .gripMax {
     border-radius: 4rem;
     box-shadow: 0 0 0 1.5rem rgba(20, 27, 34, 0.8);
 }
-.gripHit:hover .gripBar, .gripHit:focus .gripBar {
-    background-color: #ffffff;
+.gripMin { background-color: $min-line; }
+.gripMax { background-color: $max-line; }
+.gripHit:hover .gripMin, .gripHit:focus .gripMin, .gripHit:hover .gripMax, .gripHit:focus .gripMax {
     box-shadow: 0 0 0 1.5rem rgba(20, 27, 34, 0.9), 0 0 6rem rgba(255, 255, 255, 0.9);
 }
 .legend {

@@ -246,8 +246,8 @@ export const SetbacksTab = () => {
                             style={rect(small.x, small.y, small.w, small.h)}
                         />
                         {/* Lot outlines go over the footprints so they stay visible when a footprint fills the lot. */}
-                        <div className={styles.lot} style={lotStyle(lots.large, which == 'large')} />
-                        <div className={styles.lot} style={lotStyle(lots.small, which == 'small')} />
+                        <div className={styles.lotLarge} style={lotStyle(lots.large, which == 'large')} />
+                        <div className={styles.lotSmall} style={lotStyle(lots.small, which == 'small')} />
                         {SIDES.map(side => ([0, 1] as const).map(idx => {
                             const p = gripPos(side, idx);
                             const label = translate(`ZBL.Editor.Setback${SIDE_NAMES[side]}${idx == 0 ? 'Min' : 'Max'}`, `${SIDE_NAMES[side]} setback, ${idx == 0 ? 'minimum' : 'maximum'}`) ?? '';
@@ -265,7 +265,7 @@ export const SetbacksTab = () => {
                                     onMouseDown={e => { e.preventDefault(); e.stopPropagation(); onDragStart(side, idx, e.clientX, e.clientY); }}
                                     onKeyDown={e => { if (stepKey(side, idx, e.key)) e.preventDefault(); }}
                                 >
-                                    <div className={styles.gripBar} style={p.horizontalBar ? { width: '28rem', height: '8rem' } : { width: '8rem', height: '28rem' }} />
+                                    <div className={idx == 0 ? styles.gripMin : styles.gripMax} style={p.horizontalBar ? { width: '28rem', height: '8rem' } : { width: '8rem', height: '28rem' }} />
                                 </div>
                             );
                         }))}
