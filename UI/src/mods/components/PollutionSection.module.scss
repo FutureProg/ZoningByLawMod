@@ -1,0 +1,27 @@
+.view {
+    display: flex;
+    flex-direction: column;
+    margin-bottom: 16rem;
+}
+.row {
+    display: flex;
+    flex-direction: row;
+    align-items: center;
+    margin-bottom: 6rem;
+}
+.label {
+    width: 76rem;
+    flex-shrink: 0;
+}
+.levels {
+    display: flex;
+    flex: 1;
+    flex-direction: row;
+
+    > * + * {
+        margin-left: 6rem;
+    }
+}
+.levelText {
+    font-size: 13rem;
+}

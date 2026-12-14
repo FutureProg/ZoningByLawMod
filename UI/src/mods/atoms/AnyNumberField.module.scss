@@ -1,0 +1,24 @@
+.input {
+    box-sizing: border-box;
+    flex-shrink: 0;
+    padding: 4rem 2rem;
+    text-align: center;
+    font-size: 14rem;
+    color: #eeeeee;
+    background-color: rgba(0, 0, 0, 0.15);
+    border: 2rem solid rgba(255, 255, 255, 0.2);
+    border-radius: 5rem;
+
+    &:hover {
+        background-color: rgba(255, 255, 255, 0.1);
+    }
+    &:focus {
+        background-color: rgba(255, 255, 255, 0.2);
+        border-color: var(--accentColorLight);
+    }
+}
+// "Any" reads dimmed and italic.
+.any {
+    color: rgba(238, 238, 238, 0.55);
+    font-style: italic;
+}
