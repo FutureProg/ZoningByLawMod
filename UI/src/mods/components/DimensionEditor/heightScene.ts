@@ -4,9 +4,17 @@ const MAX_HEIGHT_M = 830;
 
 export type Pt = [number, number];
 export type Shape =
-    | { kind: 'poly'; pts: Pt[]; fill: string; opacity?: number }
+    /** `fade`: the fill goes from opaque at `a` to transparent at `b` (a straight gradient between the two points). */
+    | { kind: 'poly'; pts: Pt[]; fill: string; opacity?: number; fade?: { a: Pt; b: Pt } }
     | { kind: 'circle'; cx: number; cy: number; r: number; fill: string; opacity?: number };
 export type Label = { x: number; y: number; w: number; align: 'left' | 'center' | 'right'; text: string; size: number; color: string };
+
+/**
+ * How an open maximum fades out upward: true uses a real SVG linear gradient, false stacks FADE_BANDS flat bands of
+ * falling opacity (the fallback, in case Gameface doesn't render the gradient).
+ */
+export const USE_GRADIENT_FADE = true;
+const FADE_BANDS = 8;
 
 export const SCENE_W = 356;
 export const SCENE_H = 236;
@@ -65,7 +73,6 @@ export type Scene = { shapes: Shape[]; labels: Label[]; zoomMax: number };
 
 const BLUE = { top: '#5db4d8', front: '#1e83aa', right: '#16698a' };
 const AMBER = { top: '#f3df9a', front: '#E3C65A', right: '#b99f3e' };
-const BANDS = 8;
 
 export const buildScene = (input: SceneInput): Scene => {
     const AREA = 48, STREET = 16, C = 0.866, K = 0.82;
@@ -77,7 +84,7 @@ export const buildScene = (input: SceneInput): Scene => {
     const gs = (GY - 24) / zoomMax;
     const shapes: Shape[] = [];
     const labels: Label[] = [];
-    const poly = (pts: Pt[], fill: string, opacity?: number) => shapes.push({ kind: 'poly', pts, fill, opacity });
+    const poly = (pts: Pt[], fill: string, opacity?: number, fade?: { a: Pt; b: Pt }) => shapes.push({ kind: 'poly', pts, fill, opacity, fade });
     const rect = (x: number, y: number, w: number, h: number, fill: string, opacity?: number) =>
         poly([[x, y], [x + w, y], [x + w, y + h], [x, y + h]], fill, opacity);
     const seg = (a: Pt, b: Pt, t: number, fill: string, opacity?: number) => poly([a, b, [b[0], b[1] + t], [a[0], a[1] + t]], fill, opacity);
@@ -100,10 +107,8 @@ export const buildScene = (input: SceneInput): Scene => {
     if (upH > 0.5) {
         if (unsetMax) {
             // No maximum: the bar fades out towards the top.
-            for (let i = 0; i < BANDS; i++) {
-                const y0 = upTop + (upH * i) / BANDS;
-                rect(barX, y0, barW, upH / BANDS + 0.5, AMBER.front, (i + 1) / BANDS);
-            }
+            if (USE_GRADIENT_FADE) poly([[barX, upTop], [barX + barW, upTop], [barX + barW, upTop + upH], [barX, upTop + upH]], AMBER.front, 1, { a: [barX, upTop + upH], b: [barX, upTop] });
+            else for (let i = 0; i < FADE_BANDS; i++) rect(barX, upTop + (upH * i) / FADE_BANDS, barW, upH / FADE_BANDS + 0.5, AMBER.front, (i + 1) / FADE_BANDS);
         } else rect(barX, upTop, barW, upH, AMBER.front);
     }
     const maxText = unsetMax ? input.anyText : input.fmt(maxM);
@@ -149,16 +154,21 @@ export const buildScene = (input: SceneInput): Scene => {
     let d2 = Math.min(AREA, input.lotLarge.d - input.setbacks.rear);
     if (x2 - x1 < 2) x2 = x1 + 2;
     if (d2 - d1 < 2) d2 = d1 + 2;
-    const faceRight = (za: number, zb: number, fill: string, o?: number) => poly([P(x2, d1, za), P(x2, d2, za), P(x2, d2, zb), P(x2, d1, zb)], fill, o);
-    const faceFront = (za: number, zb: number, fill: string, o?: number) => poly([P(x1, d1, za), P(x2, d1, za), P(x2, d1, zb), P(x1, d1, zb)], fill, o);
+    const faceRight = (za: number, zb: number, fill: string, o?: number, f?: { a: Pt; b: Pt }) => poly([P(x2, d1, za), P(x2, d2, za), P(x2, d2, zb), P(x2, d1, zb)], fill, o, f);
+    const faceFront = (za: number, zb: number, fill: string, o?: number, f?: { a: Pt; b: Pt }) => poly([P(x1, d1, za), P(x2, d1, za), P(x2, d1, zb), P(x1, d1, zb)], fill, o, f);
     const zm = Math.max(0, Math.min(minM, zBar));
     if (zm > 0) { faceRight(0, zm, BLUE.right); faceFront(0, zm, BLUE.front); }
     if (zBar > zm) {
         if (unsetMax) {
-            for (let i = 0; i < BANDS; i++) {
-                const za = zm + ((zBar - zm) * i) / BANDS, zb = zm + ((zBar - zm) * (i + 1)) / BANDS;
-                faceRight(za, zb + 0.01, AMBER.right, (BANDS - i) / BANDS);
-                faceFront(za, zb + 0.01, AMBER.front, (BANDS - i) / BANDS);
+            if (USE_GRADIENT_FADE) {
+                faceRight(zm, zBar, AMBER.right, 1, { a: P(x2, d1, zm), b: P(x2, d1, zBar) });
+                faceFront(zm, zBar, AMBER.front, 1, { a: P(x1, d1, zm), b: P(x1, d1, zBar) });
+            } else {
+                for (let i = 0; i < FADE_BANDS; i++) {
+                    const za = zm + ((zBar - zm) * i) / FADE_BANDS, zb = zm + ((zBar - zm) * (i + 1)) / FADE_BANDS;
+                    faceRight(za, zb + 0.01, AMBER.right, (FADE_BANDS - i) / FADE_BANDS);
+                    faceFront(za, zb + 0.01, AMBER.front, (FADE_BANDS - i) / FADE_BANDS);
+                }
             }
         } else { faceRight(zm, zBar, AMBER.right); faceFront(zm, zBar, AMBER.front); }
     }

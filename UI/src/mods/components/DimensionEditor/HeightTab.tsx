@@ -13,6 +13,7 @@ import { HeightRange, MAX_HEIGHT_M, heightToPos, posToHeight, snapHeight, stepHe
 import { SCENE_H, SCENE_W, buildScene, LandmarkId } from './heightScene';
 import styles from './HeightTab.module.scss';
 
+let nextInstance = 0; // gives each tab instance its own gradient ids
 const TRACK_REM = 316;
 const TRACK_INSET_REM = (SCENE_W - TRACK_REM) / 2;
 const TICKS_M = [3, 10, 30, 100, 300, 830];
@@ -37,6 +38,7 @@ export const HeightTab = () => {
     const unit = useDistanceUnit();
     const unitLabel = useDistanceUnitLabel(unit);
     const trackRef = useRef<HTMLDivElement>(null);
+    const uid = useRef('zbl-h' + (++nextInstance));
 
     const stored = useHeightRange();
     const width = useCellRange(ByLawItemType.LotWidth);
@@ -187,8 +189,16 @@ export const HeightTab = () => {
             </div>
             <div className={styles.scene} style={{ width: SCENE_W + 'rem', height: SCENE_H + 'rem' }}>
                 <svg width={SCENE_W + 'rem'} height={SCENE_H + 'rem'} viewBox={`0 0 ${SCENE_W} ${SCENE_H}`} className={styles.svg}>
+                    <defs>
+                        {scene.shapes.map((s, i) => s.kind == 'poly' && s.fade ? (
+                            <linearGradient key={i} id={`${uid.current}-fade-${i}`} gradientUnits="userSpaceOnUse" x1={s.fade.a[0]} y1={s.fade.a[1]} x2={s.fade.b[0]} y2={s.fade.b[1]}>
+                                <stop offset="0" stopColor={s.fill} stopOpacity={1} />
+                                <stop offset="1" stopColor={s.fill} stopOpacity={0} />
+                            </linearGradient>
+                        ) : null)}
+                    </defs>
                     {scene.shapes.map((s, i) => s.kind == 'poly'
-                        ? <polygon key={i} points={s.pts.map(p => `${p[0].toFixed(1)},${p[1].toFixed(1)}`).join(' ')} fill={s.fill} fillOpacity={s.opacity ?? 1} />
+                        ? <polygon key={i} points={s.pts.map(p => `${p[0].toFixed(1)},${p[1].toFixed(1)}`).join(' ')} fill={s.fade ? `url(#${uid.current}-fade-${i})` : s.fill} fillOpacity={s.opacity ?? 1} />
                         : <circle key={i} cx={s.cx} cy={s.cy} r={s.r} fill={s.fill} fillOpacity={s.opacity ?? 1} />)}
                 </svg>
                 {scene.labels.map((l, i) => (
