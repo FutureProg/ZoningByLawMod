@@ -23,6 +23,13 @@ interface _Props {
     selectedByLaw: Entity;
 }
 
+/** Constraint keys that have their own controls above, so they are left out of "Other constraints". */
+const EDITED_ELSEWHERE = [
+    'Uses', 'LandUse', 'Density', 'AssetStyle', 'AssetPack', 'Theme',
+    'LotWidth', 'LotDepth', 'FrontSetback', 'RearSetback', 'LeftSetback', 'RightSetback', 'Height',
+    'Parking', 'AirPollutionLevel', 'GroundPollutionLevel', 'NoisePollutionLevel',
+];
+
 export const ByLawEditorView = ({ searchQuery, selectedByLaw } : _Props) => {
     let byLawData = useValue(selectedByLawData$);
     let byLawName = useValue(selectedByLawName$);
@@ -95,8 +102,7 @@ export const ByLawEditorView = ({ searchQuery, selectedByLaw } : _Props) => {
     
     const readableName = (key: string) => (key == 'Uses' ? 'LandUse' : key).split(/(?<![A-Z])(?=[A-Z])/).join(' ');
     let listItems = Object.entries(fieldData)
-        .filter(([key]) => key != 'Uses' && key != 'LandUse' && key != 'Density' && key != 'AssetStyle' && key != 'AssetPack' && key != 'Theme'
-            && key != 'LotWidth' && key != 'LotDepth' && key != 'FrontSetback' && key != 'RearSetback' && key != 'LeftSetback' && key != 'RightSetback' && key != 'Height' && key != 'Parking' && key != 'AirPollutionLevel' && key != 'GroundPollutionLevel' && key != 'NoisePollutionLevel') // Edited in their own sections
+        .filter(([key]) => !EDITED_ELSEWHERE.includes(key)) // Edited in their own sections
         .filter(([key, field]) => !searchQuery
             || readableName(key).toUpperCase().indexOf(searchQuery.toUpperCase()) >= 0
             || (translate(field.label, field.label) ?? '').toUpperCase().indexOf(searchQuery.toUpperCase()) >= 0)

@@ -37,9 +37,6 @@
         border: none;
         outline: none;
     }
-    &[disabled] {
-        opacity: 0.45;
-    }
 }
 // Same specificity as .tab:hover, declared after it.
 .tab.active, .tab.active:hover {
