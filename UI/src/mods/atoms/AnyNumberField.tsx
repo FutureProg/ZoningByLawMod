@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { useLocalization } from 'cs2/l10n';
 import { useByLawScope, useDebouncedSend } from 'mods/hooks/useByLawItem';
+import { parseFieldText } from './anyNumberText';
 import styles from './AnyNumberField.module.scss';
 
 type Props = {
@@ -44,9 +45,9 @@ export const AnyNumberField = ({ value, low, high, anyAt, width = 38, onChange }
     };
     const commitText = () => {
         if (text === undefined) { flush(); return; }
-        const parsed = Number(text);
-        // Clearing the box means Any; text that isn't a number keeps the old value.
-        const next = text.trim() == '' ? anyValue : isNaN(parsed) ? draft : clamp(Math.round(parsed));
+        // Clearing the box means Any; "0" is a real 0.
+        const parsed = parseFieldText(text);
+        const next = parsed == 'any' ? anyValue : clamp(parsed);
         setDraft(next);
         setText(undefined);
         schedule(toValue(next));
