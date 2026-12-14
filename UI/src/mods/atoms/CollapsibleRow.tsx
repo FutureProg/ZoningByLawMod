@@ -13,7 +13,17 @@ export const CollapsibleRow = ({ label, summary, defaultOpen = false, children }
     const [open, setOpen] = useState(defaultOpen);
     return (
         <div className={styles.view}>
-            <div role="button" className={styles.header} aria-expanded={open} onClick={() => setOpen(!open)}>
+            <div
+                role="button"
+                tabIndex={0}
+                className={styles.header}
+                aria-expanded={open}
+                onClick={() => setOpen(!open)}
+                onKeyDown={e => {
+                    // Enter and Space toggle like a native button; Space must not scroll the panel.
+                    if (e.key == 'Enter' || e.key == ' ') { e.preventDefault(); setOpen(!open); }
+                }}
+            >
                 <span className={styles.label}>{label}</span>
                 <span className={styles.summary}>{summary}</span>
                 <svg viewBox="0 0 14 14" className={open ? styles.chevronOpen : styles.chevron} aria-hidden="true">

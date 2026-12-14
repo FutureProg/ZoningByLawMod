@@ -68,6 +68,7 @@
     "ZBL.Editor.Rear": "rear",
     "ZBL.Editor.Front": "front",
     "ZBL.Editor.Spaces": "spaces",
+    "ZBL.Editor.NoWholeCell": "The saved size range has no whole-cell lot. Edit it to fix it.",
     "ZBL.Editor.ParkingMin": "Parking minimum",
     "ZBL.Editor.ParkingMax": "Parking maximum",
     "ZBL.Editor.To": "to",

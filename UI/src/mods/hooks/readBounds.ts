@@ -1,5 +1,6 @@
 import { useEffect } from 'react';
 import { ByLawItem, BOUNDS_VALUE_DISABLED } from 'mods/types';
+import { openIfNegative } from './boundValues';
 
 /**
  * Reads a range constraint's stored bounds, with undefined meaning "Any". The only open-end sentinel is -1
@@ -10,8 +11,9 @@ import { ByLawItem, BOUNDS_VALUE_DISABLED } from 'mods/types';
 export const readBounds = (item?: ByLawItem): { min?: number; max?: number } => {
     const b = item?.valueBounds1;
     if (!b) return {};
-    const min = b.min == BOUNDS_VALUE_DISABLED ? undefined : b.min;
-    let max = b.max == BOUNDS_VALUE_DISABLED ? undefined : b.max;
+    // Any negative end is open: -1 is the sentinel, and older editors saved -8 for a disabled cell measurement.
+    const min = openIfNegative(b.min);
+    let max = openIfNegative(b.max);
     // A maximum below the minimum can't match anything (older edits could leave one behind): read it as Any.
     if (min != undefined && max != undefined && max < min) max = undefined;
     return { min, max };

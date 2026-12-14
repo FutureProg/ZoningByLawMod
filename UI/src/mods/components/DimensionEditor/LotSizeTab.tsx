@@ -4,6 +4,8 @@ import { AnyNumberField } from 'mods/atoms/AnyNumberField';
 import { useByLawItem } from 'mods/hooks/useByLawItem';
 import { readBounds, useHealStaleBounds } from 'mods/hooks/readBounds';
 import { BOUNDS_VALUE_DISABLED, ByLawItemType } from 'mods/types';
+import { maxMetresToCells, minMetresToCells } from 'mods/hooks/boundValues';
+import { GRIP_BAR_LONG_REM, GRIP_BAR_THICK_REM, GRIP_HIT_REM, GRIP_NUDGE_REM } from './gripGeometry';
 import styles from './LotSizeTab.module.scss';
 
 /** A zoning cell is 8 m; lot width and depth are stored in metres. */
@@ -21,19 +23,25 @@ export const useCellRange = (type: ByLawItemType) => {
     useHealStaleBounds(h.item, h.setValue, { zeroMaxIsStale: true });
     const b = readBounds(h.item);
     if (b.max == 0) b.max = undefined;
-    const toCells = (m: number | undefined) => m == undefined ? undefined : Math.round(m / CELL_METRES);
-    const min = toCells(b.min);
-    const max = toCells(b.max);
+    // A stored minimum rounds up and a stored maximum rounds down, so the cells shown are exactly the whole-cell sizes
+    // the stored range allows (9 to 23 m reads as 2 cells, not Any to 3).
+    const minCells = b.min == undefined ? undefined : minMetresToCells(b.min, CELL_METRES);
+    const maxCells = b.max == undefined ? undefined : maxMetresToCells(b.max, CELL_METRES);
+    // A range with no whole-cell size in it (for example 9 to 15 m) is flagged, and the stored value is left alone
+    // until the user edits that field.
+    const noWholeCell = minCells != undefined && maxCells != undefined && minCells > maxCells;
+    const min = minCells;
+    const max = noWholeCell ? minCells : maxCells;
+    const minShown = min == undefined || min <= 1 ? null : min;
+    const maxShown = max == undefined || max >= MAX_CELLS ? null : max;
+    // Only the end that was edited is rewritten; an untouched end keeps exactly what is stored (it may be fractional cells).
     const send = (newMin: number | undefined, newMax: number | undefined) => {
-        const toStored = (c: number | undefined) => c == undefined ? BOUNDS_VALUE_DISABLED : c * CELL_METRES;
-        h.setValue([toStored(newMin), toStored(newMax)]);
+        const toStored = (cells: number | undefined, shown: number | null, stored: number | undefined) =>
+            (cells ?? null) === shown ? (stored ?? BOUNDS_VALUE_DISABLED) : cells == undefined ? BOUNDS_VALUE_DISABLED : cells * CELL_METRES;
+        h.setValue([toStored(newMin, minShown, b.min), toStored(newMax, maxShown, b.max)]);
     };
     // 1 cell minimum and 6 cell maximum mean "Any".
-    return {
-        minShown: min == undefined || min <= 1 ? null : min,
-        maxShown: max == undefined || max >= MAX_CELLS ? null : max,
-        send,
-    };
+    return { minShown, maxShown, noWholeCell, send };
 };
 
 /** "[min] to [max]" for one dimension. Keeps min <= max by pulling the other end along. */
@@ -54,7 +62,6 @@ const MinToMax = ({ range }: { range: ReturnType<typeof useCellRange> }) => {
 type Edge = 'maxWidth' | 'maxDepth' | 'minWidth' | 'minDepth';
 type Cells = { minWidth: number; maxWidth: number; minDepth: number; maxDepth: number };
 
-const GRIP_HIT_REM = 36;
 const PADDING_REM = 8;
 const LABELS: Record<Edge, [string, string]> = {
     maxWidth: ['ZBL.Editor.MaxLotWidth', 'Maximum lot width'],
@@ -88,9 +95,9 @@ const Grip = ({ edge, cells, onDragStart, onStep }: { edge: Edge; cells: Cells; 
     // both stay grabbable (the smallest lot's grip is drawn on top and keeps the edge itself).
     // Only when the two lots are the same size (min equals max in both width and depth, e.g. 1x1, 2x2).
     const coincides = !small && cells.maxWidth == cells.minWidth && cells.maxDepth == cells.minDepth;
-    // Half a bar length outward; at the 6th cell there's no room outward, so go inward instead.
+    // Far enough that the whole bar clears the other knob's hit area; at the 6th cell there's no room outward, so go inward instead.
     const edgeCells = horizontal ? cells.maxWidth : cells.maxDepth;
-    const nudge = coincides ? (edgeCells >= MAX_CELLS ? -14 : 14) : 0;
+    const nudge = coincides ? (edgeCells >= MAX_CELLS ? -GRIP_NUDGE_REM : GRIP_NUDGE_REM) : 0;
     const cx = (horizontal ? PADDING_REM + w * CELL_REM : PADDING_REM + w * CELL_REM / 2) + (horizontal ? nudge : 0);
     const cy = (horizontal ? PADDING_REM + d * CELL_REM / 2 : PADDING_REM + d * CELL_REM) + (horizontal ? 0 : nudge);
     const label = translate(LABELS[edge][0], LABELS[edge][1]) ?? LABELS[edge][1];
@@ -112,7 +119,7 @@ const Grip = ({ edge, cells, onDragStart, onStep }: { edge: Edge; cells: Cells; 
                 if (inc || dec) { e.preventDefault(); onStep(edge, inc ? 1 : -1); }
             }}
         >
-            <div className={edge.startsWith('max') ? styles.gripMax : styles.gripMin} style={horizontal ? { width: '8rem', height: '28rem' } : { width: '28rem', height: '8rem' }} />
+            <div className={edge.startsWith('max') ? styles.gripMax : styles.gripMin} style={horizontal ? { width: GRIP_BAR_THICK_REM + 'rem', height: GRIP_BAR_LONG_REM + 'rem' } : { width: GRIP_BAR_LONG_REM + 'rem', height: GRIP_BAR_THICK_REM + 'rem' }} />
         </div>
     );
 };
@@ -227,13 +234,14 @@ export const LotSizeTab = () => {
     useEffect(() => () => stopRef.current?.(), []);
 
     // Inputs show the live drag values.
-    const shown = (min: number, max: number, send: typeof width.send) => ({
+    const shown = (min: number, max: number, send: typeof width.send, noWholeCell: boolean) => ({
         minShown: min <= 1 ? null : min,
         maxShown: max >= MAX_CELLS ? null : max,
+        noWholeCell,
         send,
     });
-    const widthShown = shown(cells.minWidth, cells.maxWidth, width.send);
-    const depthShown = shown(cells.minDepth, cells.maxDepth, depth.send);
+    const widthShown = shown(cells.minWidth, cells.maxWidth, width.send, width.noWholeCell);
+    const depthShown = shown(cells.minDepth, cells.maxDepth, depth.send, depth.noWholeCell);
 
     return (
         <div className={styles.view}>
@@ -253,6 +261,9 @@ export const LotSizeTab = () => {
                 <MinToMax range={widthShown} />
             </div>
             <span className={styles.caption}>{translate('ZBL.Editor.WidthCells', 'width, in cells')}</span>
+            {width.noWholeCell || depth.noWholeCell ? (
+                <div className={styles.note}>{translate('ZBL.Editor.NoWholeCell', 'The saved size range has no whole-cell lot. Edit it to fix it.')}</div>
+            ) : null}
             <Legend />
         </div>
     );
