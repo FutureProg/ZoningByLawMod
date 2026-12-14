@@ -93,6 +93,7 @@
     border-width: 1.5rem;
     border-style: dashed;
     border-radius: 2rem;
+    overflow: hidden; // a 1-cell lot clips the tag rather than letting it spill out
 }
 .largest {
     background-color: rgba(227, 198, 90, 0.28);
@@ -147,4 +148,15 @@
 .swatchSmallest {
     background-color: rgba(30, 131, 170, 0.9);
     border: 1rem solid #ffffff;
+}
+// Tiny "min" / "max" tag in the top-right inside corner of each lot.
+.lotTag {
+    position: absolute;
+    top: 3rem;
+    right: 3rem;
+    pointer-events: none;
+    font-size: 10rem;
+    line-height: 1;
+    color: rgba(255, 255, 255, 0.85);
+    text-transform: lowercase;
 }

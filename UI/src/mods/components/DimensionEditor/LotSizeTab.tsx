@@ -124,8 +124,12 @@ const Preview = ({ cells: c, onDragStart, onStep, gridRef }: { cells: Cells; onD
                         ))}
                     </div>
                 ))}
-                <div className={styles.largest} style={{ width: c.maxWidth * CELL_REM + 'rem', height: c.maxDepth * CELL_REM + 'rem' }} />
-                <div className={styles.smallest} style={{ width: c.minWidth * CELL_REM + 'rem', height: c.minDepth * CELL_REM + 'rem' }} />
+                <div className={styles.largest} style={{ width: c.maxWidth * CELL_REM + 'rem', height: c.maxDepth * CELL_REM + 'rem' }}>
+                    <span className={styles.lotTag}>{translate('ZBL.Editor.Max', 'max')}</span>
+                </div>
+                <div className={styles.smallest} style={{ width: c.minWidth * CELL_REM + 'rem', height: c.minDepth * CELL_REM + 'rem' }}>
+                    <span className={styles.lotTag}>{translate('ZBL.Editor.Min', 'min')}</span>
+                </div>
                 {/* Grips last so they sit above both lots; the smallest lot's are above the largest's. */}
                 <Grip edge="maxWidth" cells={c} onDragStart={onDragStart} onStep={onStep} />
                 <Grip edge="maxDepth" cells={c} onDragStart={onDragStart} onStep={onStep} />
