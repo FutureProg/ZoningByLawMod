@@ -3,7 +3,7 @@ import { Button, FOCUS_DISABLED } from 'cs2/ui';
 import { useLocalization } from 'cs2/l10n';
 import { AnyNumberField } from 'mods/atoms/AnyNumberField';
 import { useByLawItem } from 'mods/hooks/useByLawItem';
-import { readBounds } from 'mods/hooks/readBounds';
+import { readBounds, useHealStaleBounds } from 'mods/hooks/readBounds';
 import { BOUNDS_VALUE_DISABLED, ByLawItemType } from 'mods/types';
 import { metresToUnit, unitToMetres, useDistanceUnit, useDistanceUnitLabel } from 'mods/utils';
 import { CELL_METRES, CELL_REM, MAX_CELLS, useCellRange } from './LotSizeTab';
@@ -41,6 +41,8 @@ const AXIS: Record<Side, { axis: 'x' | 'y'; sign: 1 | -1 }> = {
 /** One setback's stored bounds as [min, max] metres (min 0 and max ANY_MAX are Any), plus a sender. */
 const useSetbackRange = (type: ByLawItemType) => {
     const h = useByLawItem(type);
+    // Repairs an impossible stored pair such as [5, 0]; a deliberate maximum of 0 is kept (no zeroMaxIsStale here).
+    useHealStaleBounds(h.item, h.setValue);
     const b = readBounds(h.item);
     const range: [number, number] = [b.min != undefined && b.min > 0 ? b.min : 0, b.max == undefined ? ANY_MAX : b.max];
     // A maximum of 0 is a real value here (no room at all); -1 is the only open end. Sent together so the game never sees {0,0}.
@@ -158,14 +160,18 @@ export const SetbacksTab = () => {
         const X = PADDING_REM + f.x * REM_PER_METRE;
         const Y = lotTop(lot) + f.y * REM_PER_METRE;
         const W = f.w * REM_PER_METRE, H = f.h * REM_PER_METRE;
+        // Both grips of an edge share one anchor along it (the middle of the max footprint, which lies inside the min
+        // one), one either side, so their hit areas never sit on top of each other.
+        const anchorX = PADDING_REM + (small.x + small.w / 2) * REM_PER_METRE;
+        const anchorY = lotTop(lot) + (small.y + small.h / 2) * REM_PER_METRE;
         const spread = idx == 0 ? -GRIP_SPREAD_REM : GRIP_SPREAD_REM;
         const half = GRIP_HIT_REM / 2;
         if (AXIS[side].axis == 'y') {
             const edgeY = side == 'rear' ? Y : Y + H;
-            return { left: X + W / 2 + spread - half, top: edgeY - half, horizontalBar: true };
+            return { left: anchorX + spread - half, top: edgeY - half, horizontalBar: true };
         }
         const edgeX = side == 'left' ? X : X + W;
-        return { left: edgeX - half, top: Y + H / 2 + spread - half, horizontalBar: false };
+        return { left: edgeX - half, top: anchorY + spread - half, horizontalBar: false };
     };
 
     const stepKey = (side: Side, idx: 0 | 1, key: string) => {
