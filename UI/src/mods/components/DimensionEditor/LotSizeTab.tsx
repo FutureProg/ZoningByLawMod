@@ -11,12 +11,12 @@ import styles from './LotSizeTab.module.scss';
 /** A zoning cell is 8 m; lot width and depth are stored in metres. */
 export const CELL_METRES = 8;
 export const MAX_CELLS = 6;
-const CELL_REM = 32;
+export const CELL_REM = 32;
 
 type Range = { min: number; max: number }; // in cells
 
 /** Reads a stored metre range as cells (undefined end = Any), and sends cell values back as metres. */
-const useCellRange = (type: ByLawItemType) => {
+export const useCellRange = (type: ByLawItemType) => {
     const h = useByLawItem(type);
     // Lot width and depth are 1 to 6 cells, so a stored maximum of 0 is never a real value here (it is the game's
     // {0, 0} default or an old leftover): heal it, and read it as Any meanwhile.
@@ -119,7 +119,7 @@ const Grip = ({ edge, cells, onDragStart, onStep }: { edge: Edge; cells: Cells; 
                 if (inc || dec) { e.preventDefault(); onStep(edge, inc ? 1 : -1); }
             }}
         >
-            <div className={styles.gripBar} style={horizontal ? { width: GRIP_BAR_THICK_REM + 'rem', height: GRIP_BAR_LONG_REM + 'rem' } : { width: GRIP_BAR_LONG_REM + 'rem', height: GRIP_BAR_THICK_REM + 'rem' }} />
+            <div className={edge.startsWith('max') ? styles.gripMax : styles.gripMin} style={horizontal ? { width: GRIP_BAR_THICK_REM + 'rem', height: GRIP_BAR_LONG_REM + 'rem' } : { width: GRIP_BAR_LONG_REM + 'rem', height: GRIP_BAR_THICK_REM + 'rem' }} />
         </div>
     );
 };

@@ -14,6 +14,8 @@ type Props = {
     anyAt: 'low' | 'high';
     /** Width in rem. */
     width?: number;
+    /** Tints the field red (used when this value causes a warning). */
+    invalid?: boolean;
     /** Accessible name for the input (it is not tied to a visible <label>). */
     ariaLabel?: string;
     onChange: (value: number | null) => void;
@@ -24,7 +26,7 @@ type Props = {
  * mouse wheel while the field is focused (so scrolling the panel never changes it). The value is sent after a
  * short pause (every change recounts eligible buildings) and on blur or Enter.
  */
-export const AnyNumberField = ({ value, low, high, anyAt, width = 38, ariaLabel, onChange }: Props) => {
+export const AnyNumberField = ({ value, low, high, anyAt, width = 38, invalid, ariaLabel, onChange }: Props) => {
     const { translate } = useLocalization();
     const anyText = translate('ZBL.Editor.Any', 'Any') ?? 'Any';
     const anyValue = anyAt == 'low' ? low : high;
@@ -61,7 +63,7 @@ export const AnyNumberField = ({ value, low, high, anyAt, width = 38, ariaLabel,
     const isAny = text === undefined && draft == anyValue;
     return (
         <input
-            className={isAny ? `${styles.input} ${styles.any}` : styles.input}
+            className={[styles.input, isAny ? styles.any : '', invalid ? styles.invalid : ''].filter(Boolean).join(' ')}
             style={{ width: width + 'rem' }}
             type="text"
             value={text ?? (isAny ? anyText : String(draft))}
