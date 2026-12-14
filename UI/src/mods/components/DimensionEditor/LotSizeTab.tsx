@@ -83,7 +83,8 @@ const Grip = ({ edge, cells, onDragStart, onStep }: { edge: Edge; cells: Cells; 
     // Centre of the edge, measured from the grid area's bottom-left.
     // When the largest lot's edge coincides with the smallest lot's, nudge the largest lot's grip outward so
     // both stay grabbable (the smallest lot's grip is drawn on top and keeps the edge itself).
-    const coincides = !small && (horizontal ? cells.maxWidth == cells.minWidth : cells.maxDepth == cells.minDepth);
+    // Only when the two lots are the same size (min equals max in both width and depth, e.g. 1x1, 2x2).
+    const coincides = !small && cells.maxWidth == cells.minWidth && cells.maxDepth == cells.minDepth;
     // Half a bar length outward; at the 6th cell there's no room outward, so go inward instead.
     const edgeCells = horizontal ? cells.maxWidth : cells.maxDepth;
     const nudge = coincides ? (edgeCells >= MAX_CELLS ? -14 : 14) : 0;
