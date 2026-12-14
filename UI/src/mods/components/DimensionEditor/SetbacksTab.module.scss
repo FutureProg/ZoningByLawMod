@@ -1,0 +1,159 @@
+.view {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+}
+.lotButtons {
+    display: flex;
+    flex-direction: row;
+    align-self: stretch;
+    margin-bottom: 8rem;
+    > * + * { margin-left: 8rem; }
+}
+.lotButton {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    padding: 4rem 8rem;
+    border-radius: 5rem;
+    border: 2rem solid transparent;
+    background-color: rgba(255, 255, 255, 0.15);
+    color: #fff;
+    outline: none;
+    &:hover { background-color: rgba(255, 255, 255, 0.25); }
+}
+.lotButtonOn, .lotButtonOn:hover { background-color: #1e83aa; }
+.lotButtonBad { border-color: #e95f4a; }
+.lotButtonLabel { font-size: 13rem; font-weight: bold; }
+.lotButtonCaption { font-size: 11rem; }
+
+.middle {
+    display: flex;
+    flex-direction: row;
+    align-items: center;
+    justify-content: center;
+    margin: 6rem 0;
+    > * + * { margin-left: 10rem; }
+}
+.sideColumn {
+    width: 60rem;
+    flex-shrink: 0;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+}
+.fieldsRow, .fieldsStacked {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+}
+.sideLabel { font-size: 12rem; color: rgba(255, 255, 255, 0.8); text-transform: capitalize; }
+.pairRow {
+    display: flex;
+    flex-direction: row;
+    align-items: center;
+    > * + * { margin-left: 6rem; }
+}
+.pairStacked {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    > * + * { margin-top: 4rem; }
+}
+.to { font-size: 13rem; color: rgba(255, 255, 255, 0.8); }
+.unit { font-size: 12rem; color: rgba(255, 255, 255, 0.8); }
+
+.preview {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    flex-shrink: 0;
+    padding: 4rem 0;
+    background-color: rgba(0, 0, 0, 0.3);
+    border-radius: 8rem;
+}
+.edge { font-size: 12rem; color: rgba(255, 255, 255, 0.8); }
+.gridArea {
+    position: relative;
+    box-sizing: border-box;
+    display: flex;
+    flex-direction: column;
+    width: 208rem;
+    height: 208rem;
+    padding: 8rem;
+}
+.cellRow { display: flex; flex-direction: row; }
+.cell { box-sizing: border-box; padding: 1rem; }
+.cellInner { width: 100%; height: 100%; background-color: rgba(255, 255, 255, 0.10); }
+.lot {
+    position: absolute;
+    box-sizing: border-box;
+    border: 1.5rem dashed rgba(255, 255, 255, 0.85);
+    border-radius: 2rem;
+}
+// Footprints: the smallest building (max setbacks) solid, the largest (min setbacks) faded behind it.
+.footprintMin {
+    position: absolute;
+    box-sizing: border-box;
+    background-color: #82766A;
+    opacity: 0.59;
+}
+.footprintMax {
+    position: absolute;
+    box-sizing: border-box;
+    background-color: #82766A;
+}
+.footprintBad { background-color: #e95f4a; }
+.footprintGhost {
+    opacity: 0.45;
+    border: 2rem dashed rgba(255, 255, 255, 0.8);
+}
+
+.gripHit {
+    position: absolute;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+}
+.gripBar {
+    background-color: rgba(255, 255, 255, 0.92);
+    border-radius: 4rem;
+    box-shadow: 0 0 0 1.5rem rgba(20, 27, 34, 0.8);
+}
+.gripHit:hover .gripBar, .gripHit:focus .gripBar {
+    background-color: #ffffff;
+    box-shadow: 0 0 0 1.5rem rgba(20, 27, 34, 0.9), 0 0 6rem rgba(255, 255, 255, 0.9);
+}
+
+.legend {
+    display: flex;
+    flex-direction: row;
+    flex-wrap: wrap;
+    justify-content: center;
+    margin-top: 4rem;
+}
+.legendItem {
+    display: flex;
+    flex-direction: row;
+    align-items: center;
+    margin: 2rem 7rem;
+    font-size: 11rem;
+    color: rgba(255, 255, 255, 0.85);
+}
+.swatchMax, .swatchMin, .swatchLot {
+    width: 12rem;
+    height: 12rem;
+    margin-right: 5rem;
+    box-sizing: border-box;
+}
+.swatchMax { background-color: #82766A; }
+.swatchMin { background-color: #82766A; opacity: 0.59; }
+.swatchLot { border: 1.5rem dashed #ffffff; }
+.warning {
+    margin-top: 6rem;
+    font-size: 13rem;
+    font-weight: bold;
+    color: #ffb4a6;
+    text-align: center;
+}

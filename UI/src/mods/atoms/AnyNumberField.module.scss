@@ -22,3 +22,8 @@
     color: rgba(238, 238, 238, 0.55);
     font-style: italic;
 }
+// A value that causes a warning.
+.input.invalid {
+    border-color: #e95f4a;
+    background-color: rgba(233, 95, 74, 0.3);
+}
