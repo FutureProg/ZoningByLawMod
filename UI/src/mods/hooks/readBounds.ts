@@ -2,36 +2,45 @@ import { useEffect } from 'react';
 import { ByLawItem, BOUNDS_VALUE_DISABLED } from 'mods/types';
 
 /**
- * Reads a range constraint's stored bounds, with undefined meaning "Any". The game stores -1 for an open
- * end, and a constraint that has just been enabled arrives with default bounds of {0, 0}; that default is
- * treated as "no limit on either end" rather than as a real 0 to 0 range.
+ * Reads a range constraint's stored bounds, with undefined meaning "Any". The only open-end sentinel is -1
+ * (BOUNDS_VALUE_DISABLED); a stored 0 is a real value. A maximum of 0 is therefore a valid "at most 0" (for
+ * example no parking at all), and the UI never relies on the game's {0, 0} default for a just-enabled item,
+ * because enabling always sends explicit bounds straight away (see useByLawItem.setValue).
  */
 export const readBounds = (item?: ByLawItem): { min?: number; max?: number } => {
     const b = item?.valueBounds1;
     if (!b) return {};
-    if (b.min == 0 && b.max == 0) return {};
     const min = b.min == BOUNDS_VALUE_DISABLED ? undefined : b.min;
     let max = b.max == BOUNDS_VALUE_DISABLED ? undefined : b.max;
-    // A maximum below the minimum can't be a real limit (older edits could leave one behind): read it as Any.
+    // A maximum below the minimum can't match anything (older edits could leave one behind): read it as Any.
     if (min != undefined && max != undefined && max < min) max = undefined;
     return { min, max };
 };
 
+export type StaleBoundsOptions = {
+    /**
+     * For constraints where a maximum of 0 is never a value the editor can produce (lot width and depth are
+     * limited to 1 to 6 cells, so 0 is only ever the game's {0, 0} default or an old leftover): treat it as stale.
+     * Leave this off where 0 is meaningful, as for parking and setbacks.
+     */
+    zeroMaxIsStale?: boolean;
+};
+
 /**
- * True for stored bounds the game would evaluate as an impossible or meaningless limit: a maximum of 0 (the
- * default {0, 0} of a just-enabled item, or what older edits left behind for "Any") or a maximum below the
- * minimum. The game treats a maximum >= 0 as a real limit, so such an item matches no building at all.
+ * True for stored bounds that can never match any building: a maximum below a positive minimum (for example
+ * [2, 0]), which older edits left behind for "Any". A deliberate maximum of 0 is NOT stale unless the caller
+ * says so with zeroMaxIsStale; the game's {0, 0} default can't be told apart from "exactly 0" and is left alone.
  */
-export const hasStaleBounds = (item?: ByLawItem): boolean => {
+export const hasStaleBounds = (item?: ByLawItem, options?: StaleBoundsOptions): boolean => {
     const b = item?.valueBounds1;
     if (!b) return false;
-    if (b.max == 0) return true;
+    if (options?.zeroMaxIsStale && b.max == 0) return true;
     return b.min > 0 && b.max >= 0 && b.max < b.min;
 };
 
 /** Rewrites stale stored bounds as the equivalent real ones (minimum kept, maximum open) so the count is right. */
-export const useHealStaleBounds = (item: ByLawItem | undefined, setValue: (values: number[]) => void) => {
-    const stale = hasStaleBounds(item);
+export const useHealStaleBounds = (item: ByLawItem | undefined, setValue: (values: number[]) => void, options?: StaleBoundsOptions) => {
+    const stale = hasStaleBounds(item, options);
     const min = item?.valueBounds1?.min;
     useEffect(() => {
         if (!stale) return;

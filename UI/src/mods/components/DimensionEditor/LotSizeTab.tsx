@@ -16,8 +16,11 @@ type Range = { min: number; max: number }; // in cells
 /** Reads a stored metre range as cells (undefined end = Any), and sends cell values back as metres. */
 const useCellRange = (type: ByLawItemType) => {
     const h = useByLawItem(type);
-    useHealStaleBounds(h.item, h.setValue);
+    // Lot width and depth are 1 to 6 cells, so a stored maximum of 0 is never a real value here (it is the game's
+    // {0, 0} default or an old leftover): heal it, and read it as Any meanwhile.
+    useHealStaleBounds(h.item, h.setValue, { zeroMaxIsStale: true });
     const b = readBounds(h.item);
+    if (b.max == 0) b.max = undefined;
     const toCells = (m: number | undefined) => m == undefined ? undefined : Math.round(m / CELL_METRES);
     const min = toCells(b.min);
     const max = toCells(b.max);
