@@ -89,8 +89,11 @@
 .lot {
     position: absolute;
     box-sizing: border-box;
-    border: 1.5rem dashed rgba(255, 255, 255, 0.85);
+    border-width: 1.5rem;
+    border-style: solid;
+    border-color: #E3C65A;
     border-radius: 2rem;
+    pointer-events: none;
 }
 // Footprints: the smallest building (max setbacks) solid, the largest (min setbacks) faded behind it.
 .footprintMin {
@@ -102,12 +105,14 @@
 .footprintMax {
     position: absolute;
     box-sizing: border-box;
-    background-color: #82766A;
+    background-color: #C2B49C;
 }
 .footprintBad { background-color: #e95f4a; }
 .footprintGhost {
-    opacity: 0.45;
-    border: 2rem dashed rgba(255, 255, 255, 0.8);
+    opacity: 0.75;
+    border-width: 2rem;
+    border-style: solid;
+    border-color: #ffffff;
 }
 
 .gripHit {
@@ -128,16 +133,15 @@
 
 .legend {
     display: flex;
-    flex-direction: row;
-    flex-wrap: wrap;
-    justify-content: center;
+    flex-direction: column;
+    align-items: flex-start;
     margin-top: 4rem;
 }
 .legendItem {
     display: flex;
     flex-direction: row;
     align-items: center;
-    margin: 2rem 7rem;
+    margin: 2rem 0;
     font-size: 11rem;
     color: rgba(255, 255, 255, 0.85);
 }
@@ -147,9 +151,9 @@
     margin-right: 5rem;
     box-sizing: border-box;
 }
-.swatchMax { background-color: #82766A; }
+.swatchMax { background-color: #C2B49C; }
 .swatchMin { background-color: #82766A; opacity: 0.59; }
-.swatchLot { border: 1.5rem dashed #ffffff; }
+.swatchLot { border-width: 1.5rem; border-style: solid; border-color: #E3C65A; }
 .warning {
     margin-top: 6rem;
     font-size: 13rem;

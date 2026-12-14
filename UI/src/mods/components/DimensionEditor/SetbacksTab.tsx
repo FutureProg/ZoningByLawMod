@@ -64,6 +64,8 @@ export const SetbacksTab = () => {
     };
     const [which, setWhich] = useState<'large' | 'small'>('large');
     const lot = lots[which];
+    const lotRef = useRef(lot);
+    lotRef.current = lot;
     /** A setback can't exceed the largest lot's size in its direction. */
     const capOf = (side: Side) => AXIS[side].axis == 'x' ? lots.large.w : lots.large.d;
 
@@ -92,10 +94,12 @@ export const SetbacksTab = () => {
     };
     const setEnd = (side: Side, idx: 0 | 1, metres: number) => commit(withSetback(latest.current.storedSb, side, idx, metres, latest.current.capOf(side)));
 
+    /** Where an open maximum is drawn (and so where a drag of it starts): half way in, but never inside the minimum. */
+    const ghostMax = (side: Side, from: Setbacks) => Math.max(from[side][0], Math.floor(((AXIS[side].axis == 'x' ? lotRef.current.w : lotRef.current.d) - MIN_BUILDING_M) / 2));
     const onDragStart = (side: Side, idx: 0 | 1, x: number, y: number) => {
         stopRef.current?.();
         const start = latest.current.storedSb;
-        dragRef.current = { side, idx, x, y, startValue: start[side][idx] >= ANY_MAX ? latest.current.capOf(side) : start[side][idx], current: start };
+        dragRef.current = { side, idx, x, y, startValue: start[side][idx] >= ANY_MAX ? ghostMax(side, start) : start[side][idx], current: start };
         const move = (e: MouseEvent) => {
             const drag = dragRef.current;
             if (!drag) return;
@@ -170,7 +174,7 @@ export const SetbacksTab = () => {
         const a = AXIS[side];
         const dir = a.axis == 'x' ? ({ ArrowLeft: -1, ArrowRight: 1 } as Record<string, number>)[key] : ({ ArrowUp: -1, ArrowDown: 1 } as Record<string, number>)[key];
         if (dir == undefined) return false;
-        const cur = sb[side][idx] >= ANY_MAX ? capOf(side) : sb[side][idx];
+        const cur = sb[side][idx] >= ANY_MAX ? ghostMax(side, sb) : sb[side][idx];
         setEnd(side, idx, cur + a.sign * dir);
         return true;
     };
@@ -194,7 +198,7 @@ export const SetbacksTab = () => {
         const invalid = AXIS[side].axis == 'x' ? room.badX : room.badY;
         return (
             <div className={stacked ? styles.fieldsStacked : styles.fieldsRow}>
-                <span className={styles.sideLabel}>{translate(SIDE_LABELS[side][0], SIDE_LABELS[side][1])}</span>
+                {stacked ? <span className={styles.sideLabel}>{translate(SIDE_LABELS[side][0], SIDE_LABELS[side][1])}</span> : null}
                 <div className={stacked ? styles.pairStacked : styles.pairRow}>
                     {field(side, 0, false)}
                     <span className={styles.to}>{translate('ZBL.Editor.To', 'to')}</span>
@@ -238,13 +242,14 @@ export const SetbacksTab = () => {
                                 ))}
                             </div>
                         ))}
-                        <div className={styles.lot} style={lotStyle(lots.large, which == 'large')} />
-                        <div className={styles.lot} style={lotStyle(lots.small, which == 'small')} />
                         <div className={styles.footprintMin} style={rect(big.x, big.y, big.w, big.h)} />
                         <div
                             className={[styles.footprintMax, selBad ? styles.footprintBad : '', anyUnsetMax && !selBad ? styles.footprintGhost : ''].filter(Boolean).join(' ')}
                             style={rect(small.x, small.y, small.w, small.h)}
                         />
+                        {/* Lot outlines go over the footprints so they stay visible when a footprint fills the lot. */}
+                        <div className={styles.lot} style={lotStyle(lots.large, which == 'large')} />
+                        <div className={styles.lot} style={lotStyle(lots.small, which == 'small')} />
                         {SIDES.map(side => ([0, 1] as const).map(idx => {
                             const p = gripPos(side, idx);
                             const label = translate(`ZBL.Editor.Setback${SIDE_NAMES[side]}${idx == 0 ? 'Min' : 'Max'}`, `${SIDE_NAMES[side]} setback, ${idx == 0 ? 'minimum' : 'maximum'}`) ?? '';
