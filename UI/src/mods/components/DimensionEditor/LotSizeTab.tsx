@@ -81,8 +81,12 @@ const Grip = ({ edge, cells, onDragStart, onStep }: { edge: Edge; cells: Cells; 
     const d = small ? cells.minDepth : cells.maxDepth;
     const half = GRIP_HIT_REM / 2;
     // Centre of the edge, measured from the grid area's bottom-left.
-    const cx = horizontal ? PADDING_REM + w * CELL_REM : PADDING_REM + w * CELL_REM / 2;
-    const cy = horizontal ? PADDING_REM + d * CELL_REM / 2 : PADDING_REM + d * CELL_REM;
+    // When the largest lot's edge coincides with the smallest lot's, nudge the largest lot's grip outward so
+    // both stay grabbable (the smallest lot's grip is drawn on top and keeps the edge itself).
+    const coincides = !small && (horizontal ? cells.maxWidth == cells.minWidth : cells.maxDepth == cells.minDepth);
+    const nudge = coincides ? 18 : 0;
+    const cx = (horizontal ? PADDING_REM + w * CELL_REM : PADDING_REM + w * CELL_REM / 2) + (horizontal ? nudge : 0);
+    const cy = (horizontal ? PADDING_REM + d * CELL_REM / 2 : PADDING_REM + d * CELL_REM) + (horizontal ? 0 : nudge);
     const label = translate(LABELS[edge][0], LABELS[edge][1]) ?? LABELS[edge][1];
     const value = { maxWidth: cells.maxWidth, minWidth: cells.minWidth, maxDepth: cells.maxDepth, minDepth: cells.minDepth }[edge];
     return (
