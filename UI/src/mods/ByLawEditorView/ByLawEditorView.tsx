@@ -152,7 +152,7 @@ export const ByLawEditorView = ({ searchQuery, selectedByLaw } : _Props) => {
                 {matches("Density", translate("ZBL.ByLawItemType[Density]") ?? "") ? <DensitySection /> : null}
                 {matches("Asset Style", translate("ZBL.ByLawItemType[AssetStyle]") ?? "") ? <AssetStyleSection /> : null}
                 {matches("Parking", translate("ZBL.ByLawItemType[Parking]") ?? "") ? <ParkingSection /> : null}
-                {matches("Pollution", "Air", "Ground", "Noise", translate("ZBL.Editor.Pollution") ?? "") ? <PollutionSection /> : null}
+                {matches("Pollution", "Air", "Ground", "Noise", translate("ZBL.Editor.Pollution") ?? "", translate("ZBL.ByLawItemType[AirPollutionLevel]") ?? "", translate("ZBL.ByLawItemType[GroundPollutionLevel]") ?? "", translate("ZBL.ByLawItemType[NoisePollutionLevel]") ?? "", translate("ZBL.Editor.Air") ?? "", translate("ZBL.Editor.Ground") ?? "", translate("ZBL.Editor.Noise") ?? "") ? <PollutionSection /> : null}
                 <div className={classNames(styles.section, styles.stacked)}>
                     <div className={styles.sectionHeading}>{otherTitle}</div>
                     <div className={styles.constraintList}>
