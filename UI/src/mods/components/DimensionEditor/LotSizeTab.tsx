@@ -84,7 +84,9 @@ const Grip = ({ edge, cells, onDragStart, onStep }: { edge: Edge; cells: Cells; 
     // When the largest lot's edge coincides with the smallest lot's, nudge the largest lot's grip outward so
     // both stay grabbable (the smallest lot's grip is drawn on top and keeps the edge itself).
     const coincides = !small && (horizontal ? cells.maxWidth == cells.minWidth : cells.maxDepth == cells.minDepth);
-    const nudge = coincides ? 18 : 0;
+    // Half a bar length outward; at the 6th cell there's no room outward, so go inward instead.
+    const edgeCells = horizontal ? cells.maxWidth : cells.maxDepth;
+    const nudge = coincides ? (edgeCells >= MAX_CELLS ? -14 : 14) : 0;
     const cx = (horizontal ? PADDING_REM + w * CELL_REM : PADDING_REM + w * CELL_REM / 2) + (horizontal ? nudge : 0);
     const cy = (horizontal ? PADDING_REM + d * CELL_REM / 2 : PADDING_REM + d * CELL_REM) + (horizontal ? 0 : nudge);
     const label = translate(LABELS[edge][0], LABELS[edge][1]) ?? LABELS[edge][1];
