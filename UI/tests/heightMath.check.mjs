@@ -40,7 +40,7 @@ assert.equal(storeys(0), 1); assert.equal(storeys(9), 3); assert.equal(storeys(1
 console.log('height maths: all checks passed');
 
 // ---- scene ----
-import { chooseZoom, chooseStep, pickLandmarks, buildScene } from '../src/mods/components/DimensionEditor/heightScene.ts';
+import { MAX_HEIGHT_M as SCENE_MAX, chooseZoom, chooseStep, pickLandmarks, buildScene } from '../src/mods/components/DimensionEditor/heightScene.ts';
 assert.equal(chooseZoom(0, 10), 12); assert.equal(chooseZoom(0, 100), 192); assert.equal(chooseZoom(0, 830), 48); assert.equal(chooseZoom(400, 830), 830);
 assert.equal(chooseZoom(30, 830), 96); // Any max: 1.5 x min, at least 24
 assert.equal(chooseStep(2), 20);
@@ -54,3 +54,6 @@ for (const [a, b] of [[0, 830], [0, 0], [10, 10], [30, 100], [330, 830], [830, 8
   for (const s of sc.shapes) if (s.kind == 'poly') for (const p of s.pts) assert.ok(Number.isFinite(p[0]) && Number.isFinite(p[1]), `finite at ${a}-${b}`);
 }
 console.log('height scene: all checks passed');
+
+assert.equal(SCENE_MAX, MAX_HEIGHT_M); // the scene's copy of the cap matches the slider's
+console.log('height cap: scene and slider agree');

@@ -44,7 +44,7 @@ export const snapHeight = (m: number): number => {
     return Math.min(MAX_HEIGHT_M, Math.round(v / 10) * 10);
 };
 
-/** The step an arrow key or the wheel takes from a height, going up (dir > 0) or down. */
+/** The step an arrow key takes from a height, going up (dir > 0) or down. */
 export const stepHeight = (v: number, dir: number): number => {
     if (dir > 0) return v < 30 ? 1 : v < 150 ? 5 : 10;
     return v <= 30 ? 1 : v <= 150 ? 5 : 10;
