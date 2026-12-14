@@ -194,7 +194,9 @@ export const LotSizeTab = () => {
             const cellPx = rect && rect.width > 0 ? rect.width * CELL_REM / (MAX_CELLS * CELL_REM + 2 * PADDING_REM) : CELL_REM;
             const horizontal = drag.edge == 'maxWidth' || drag.edge == 'minWidth';
             const delta = horizontal ? (e.clientX - drag.x) / cellPx : (drag.y - e.clientY) / cellPx; // up = deeper
-            const next = withEdge(start, drag.edge, Math.round(drag.startValue + delta));
+            // Built on the latest state, not the state at drag start, so a limit that was pushed along stays
+            // where it was pushed when the knob comes back in (same as releasing and dragging again).
+            const next = withEdge(drag.current, drag.edge, Math.round(drag.startValue + delta));
             drag.current = next;
             setDragCells(next);
         };
