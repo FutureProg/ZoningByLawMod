@@ -47,7 +47,8 @@ export const AnyNumberField = ({ value, low, high, anyAt, width = 38, invalid, o
     const commitText = () => {
         if (text === undefined) { flush(); return; }
         const parsed = Number(text);
-        const next = text.trim() == '' || isNaN(parsed) ? draft : clamp(Math.round(parsed));
+        // Clearing the box means Any; text that isn't a number keeps the old value.
+        const next = text.trim() == '' ? anyValue : isNaN(parsed) ? draft : clamp(Math.round(parsed));
         setDraft(next);
         setText(undefined);
         schedule(toValue(next));
