@@ -14,7 +14,7 @@ import { useLocalization } from 'cs2/l10n';
 import { LandUseSection } from 'mods/components/LandUseSection';
 import { DensitySection } from 'mods/components/DensitySection';
 import { AssetStyleSection } from 'mods/components/AssetStyleSection';
-import { DimensionEditor } from 'mods/components/DimensionEditor/DimensionEditor';
+import { DimensionEditor, TabId } from 'mods/components/DimensionEditor/DimensionEditor';
 import { ParkingSection } from 'mods/components/ParkingSection';
 import { PollutionSection } from 'mods/components/PollutionSection';
 
@@ -22,6 +22,13 @@ interface _Props {
     searchQuery?: string;
     selectedByLaw: Entity;
 }
+
+/** Constraint keys that have their own controls above, so they are left out of "Other constraints". */
+const EDITED_ELSEWHERE = [
+    'Uses', 'LandUse', 'Density', 'AssetStyle', 'AssetPack', 'Theme',
+    'LotWidth', 'LotDepth', 'FrontSetback', 'RearSetback', 'LeftSetback', 'RightSetback', 'Height',
+    'Parking', 'AirPollutionLevel', 'GroundPollutionLevel', 'NoisePollutionLevel',
+];
 
 export const ByLawEditorView = ({ searchQuery, selectedByLaw } : _Props) => {
     let byLawData = useValue(selectedByLawData$);
@@ -95,8 +102,7 @@ export const ByLawEditorView = ({ searchQuery, selectedByLaw } : _Props) => {
     
     const readableName = (key: string) => (key == 'Uses' ? 'LandUse' : key).split(/(?<![A-Z])(?=[A-Z])/).join(' ');
     let listItems = Object.entries(fieldData)
-        .filter(([key]) => key != 'Uses' && key != 'LandUse' && key != 'Density' && key != 'AssetStyle' && key != 'AssetPack' && key != 'Theme'
-            && key != 'LotWidth' && key != 'LotDepth' && key != 'FrontSetback' && key != 'RearSetback' && key != 'LeftSetback' && key != 'RightSetback' && key != 'Parking' && key != 'AirPollutionLevel' && key != 'GroundPollutionLevel' && key != 'NoisePollutionLevel') // Edited in their own sections
+        .filter(([key]) => !EDITED_ELSEWHERE.includes(key)) // Edited in their own sections
         .filter(([key, field]) => !searchQuery
             || readableName(key).toUpperCase().indexOf(searchQuery.toUpperCase()) >= 0
             || (translate(field.label, field.label) ?? '').toUpperCase().indexOf(searchQuery.toUpperCase()) >= 0)
@@ -119,6 +125,14 @@ export const ByLawEditorView = ({ searchQuery, selectedByLaw } : _Props) => {
     }
     const matches = (...labels: string[]) => !searchQuery || labels.some(l => l.toUpperCase().indexOf(searchQuery.toUpperCase()) >= 0);
     const otherTitle = translate("ZBL.Editor.OtherConstraints", "Other constraints");
+    // The first dimension tab whose labels match the search; the editor opens on it so a match is never hidden.
+    const dimensionTabs: [TabId, string[]][] = [
+        ['lotSize', ["Lot Size", "Lot Width", "Lot Depth", "Dimensions", translate("ZBL.ByLawItemType[LotWidth]") ?? "", translate("ZBL.ByLawItemType[LotDepth]") ?? "", translate("ZBL.Editor.LotSizeTab") ?? ""]],
+        ['setbacks', ["Setbacks", "Setback", "Front Setback", "Rear Setback", "Left Setback", "Right Setback", "Front", "Rear", "Left", "Right",
+            translate("ZBL.ByLawItemType[FrontSetback]") ?? "", translate("ZBL.ByLawItemType[RearSetback]") ?? "", translate("ZBL.ByLawItemType[LeftSetback]") ?? "", translate("ZBL.ByLawItemType[RightSetback]") ?? "", translate("ZBL.Editor.SetbacksTab") ?? ""]],
+        ['height', ["Height", translate("ZBL.ByLawItemType[Height]") ?? "", translate("ZBL.Editor.HeightTab") ?? ""]],
+    ];
+    const dimensionTab = dimensionTabs.find(([, labels]) => matches(...labels))?.[0];
     return (
         <Scrollable className={styles.view} vertical trackVisibility='always'>
             <div className={styles.sections}>
@@ -152,7 +166,7 @@ export const ByLawEditorView = ({ searchQuery, selectedByLaw } : _Props) => {
                 {matches("Land Use", translate("ZBL.ByLawItemType[LandUse]") ?? "") ? <LandUseSection /> : null}
                 {matches("Density", translate("ZBL.ByLawItemType[Density]") ?? "") ? <DensitySection /> : null}
                 {matches("Asset Style", translate("ZBL.ByLawItemType[AssetStyle]") ?? "") ? <AssetStyleSection /> : null}
-                {matches("Lot Size", "Lot Width", "Lot Depth", "Dimensions", "Setbacks", "Setback", "Front Setback", "Rear Setback", "Left Setback", "Right Setback", "Front", "Rear", "Left", "Right", translate("ZBL.ByLawItemType[FrontSetback]") ?? "", translate("ZBL.ByLawItemType[RearSetback]") ?? "", translate("ZBL.ByLawItemType[LeftSetback]") ?? "", translate("ZBL.ByLawItemType[RightSetback]") ?? "", translate("ZBL.Editor.SetbacksTab") ?? "", translate("ZBL.ByLawItemType[LotWidth]") ?? "", translate("ZBL.ByLawItemType[LotDepth]") ?? "") ? <DimensionEditor /> : null}
+                {dimensionTab ? <DimensionEditor key={dimensionTab} initialTab={dimensionTab} /> : null}
                 {matches("Parking", translate("ZBL.ByLawItemType[Parking]") ?? "") ? <ParkingSection /> : null}
                 {matches("Pollution", "Air", "Ground", "Noise", translate("ZBL.Editor.Pollution") ?? "", translate("ZBL.ByLawItemType[AirPollutionLevel]") ?? "", translate("ZBL.ByLawItemType[GroundPollutionLevel]") ?? "", translate("ZBL.ByLawItemType[NoisePollutionLevel]") ?? "", translate("ZBL.Editor.Air") ?? "", translate("ZBL.Editor.Ground") ?? "", translate("ZBL.Editor.Noise") ?? "") ? <PollutionSection /> : null}
                 <div className={classNames(styles.section, styles.stacked)}>

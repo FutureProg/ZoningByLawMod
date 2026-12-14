@@ -1,0 +1,101 @@
+@use "colours" as *;
+.view {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+}
+.fields {
+    display: flex;
+    flex-direction: row;
+    align-items: center;
+    margin-bottom: 8rem;
+    > * + * { margin-left: 6rem; }
+}
+.to { font-size: 13rem; color: rgba(255, 255, 255, 0.8); }
+.unit { font-size: 12rem; color: rgba(255, 255, 255, 0.8); }
+.scene {
+    position: relative;
+    flex-shrink: 0;
+    border-radius: 8rem;
+    background-color: rgba(0, 0, 0, 0.3);
+    overflow: hidden;
+}
+.svg { position: absolute; left: 0; top: 0; }
+.sceneLabel {
+    // A div with an explicit width: Gameface ignored the width on a span, so right-aligned labels were laid out
+    // from their left edge and the axis text ran off the left of the scene.
+    position: absolute;
+    display: block;
+    box-sizing: border-box;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    line-height: 1;
+    font-weight: 600;
+}
+.slider {
+    position: relative;
+    height: 58rem;
+    flex-shrink: 0;
+    margin-top: 6rem;
+}
+.track, .fillMin, .fillMax {
+    position: absolute;
+    top: 17rem;
+    height: 4rem;
+    border-radius: 2rem;
+}
+.track { background-color: rgba(255, 255, 255, 0.2); }
+.fillMin { background-color: $min-line; }
+.fillMax { background-color: $max-line; }
+.tick {
+    position: absolute;
+    top: 30rem;
+    width: 48rem;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    font-size: 10rem;
+    line-height: 12rem;
+    color: rgba(255, 255, 255, 0.8);
+}
+.tickMark {
+    width: 1rem;
+    height: 4rem;
+    margin-bottom: 1rem;
+    background-color: rgba(255, 255, 255, 0.6);
+}
+.knobHit {
+    position: absolute;
+    top: 0;
+    width: 36rem;
+    height: 36rem;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+}
+.knobMin, .knobMax { border-radius: 4rem; }
+.knobMin { background-color: $min-line; box-shadow: 0 0 0 2rem #ffffff; }
+.knobMax { background-color: $max-line; box-shadow: 0 0 0 2rem #ffffff; }
+.knobHit:hover .knobMin, .knobHit:focus .knobMin, .knobHit:hover .knobMax, .knobHit:focus .knobMax {
+    box-shadow: 0 0 0 2rem #ffffff, 0 0 8rem rgba(255, 255, 255, 0.95);
+}
+.caption {
+    margin-top: 2rem;
+    font-size: 13rem;
+    font-weight: bold;
+    text-align: center;
+}
+.legend {
+    display: flex;
+    flex-direction: row;
+    justify-content: center;
+    margin-top: 6rem;
+    font-size: 11rem;
+    color: rgba(255, 255, 255, 0.85);
+    > * + * { margin-left: 14rem; }
+}
+.legendItem { display: flex; flex-direction: row; align-items: center; > * + * { margin-left: 5rem; } }
+.swatchMin, .swatchMax { width: 12rem; height: 12rem; }
+.swatchMin { background-color: $min-line; }
+.swatchMax { background-color: $max-line; }

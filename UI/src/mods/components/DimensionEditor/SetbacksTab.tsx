@@ -16,7 +16,7 @@ const REM_PER_METRE = CELL_REM / CELL_METRES;
 const GRIP_HIT_REM = 36;
 const GRIP_SPREAD_REM = 14; // min and max grips on one edge sit this far either side of its middle
 
-const TYPES: Record<Side, ByLawItemType> = {
+export const TYPES: Record<Side, ByLawItemType> = {
     rear: ByLawItemType.RearSetback,
     front: ByLawItemType.FrontSetback,
     left: ByLawItemType.LeftSetback,
@@ -39,7 +39,7 @@ const AXIS: Record<Side, { axis: 'x' | 'y'; sign: 1 | -1 }> = {
 };
 
 /** One setback's stored bounds as [min, max] metres (min 0 and max ANY_MAX are Any), plus a sender. */
-const useSetbackRange = (type: ByLawItemType) => {
+export const useSetbackRange = (type: ByLawItemType) => {
     const h = useByLawItem(type);
     // Repairs an impossible stored pair such as [5, 0]; a deliberate maximum of 0 is kept (no zeroMaxIsStale here).
     useHealStaleBounds(h.item, h.setValue);
