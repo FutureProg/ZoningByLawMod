@@ -22,7 +22,13 @@
 }
 .svg { position: absolute; left: 0; top: 0; }
 .sceneLabel {
+    // A div with an explicit width: Gameface ignored the width on a span, so right-aligned labels were laid out
+    // from their left edge and the axis text ran off the left of the scene.
     position: absolute;
+    display: block;
+    box-sizing: border-box;
+    overflow: hidden;
+    text-overflow: ellipsis;
     white-space: nowrap;
     line-height: 1;
     font-weight: 600;

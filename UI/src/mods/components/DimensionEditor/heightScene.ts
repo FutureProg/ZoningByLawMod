@@ -18,6 +18,9 @@ const FADE_BANDS = 8;
 
 export const SCENE_W = 356;
 export const SCENE_H = 236;
+/** Padding kept clear inside the picture's box, and the gauge's label column (it ends just left of the ticks at x = 34). */
+export const SCENE_PAD = 4;
+const AXIS_X = SCENE_PAD, AXIS_W = 29;
 
 export type LandmarkId = 'person' | 'house' | 'tenStorey' | 'bigBen' | 'eiffel' | 'cn' | 'burj';
 type Landmark = { id: LandmarkId; height: number; aspect: number; outline: Pt[] };
@@ -64,6 +67,8 @@ export type SceneInput = {
     setbacks: { left: number; right: number; front: number; rear: number };
     /** Formats a length in metres for the current unit, with its label. */
     fmt: (m: number) => string;
+    /** Axis labels: the number only (the unit sits beside the fields), so they fit the narrow label column. Defaults to `fmt`. */
+    fmtAxis?: (m: number) => string;
     anyText: string;
     streetText: string;
     names: Record<LandmarkId, string>;
@@ -97,7 +102,7 @@ export const buildScene = (input: SceneInput): Scene => {
     for (let v = step; v <= zoomMax + 0.01; v += step) {
         const y = GY - v * pixelsPerMetre;
         rect(34, y - 0.5, 8, 1, '#ffffff', 0.5);
-        label(-20, y - 5, 51, 'right', input.fmt(v), 10, 'rgba(255,255,255,0.8)');
+        label(AXIS_X, y - 5, AXIS_W, 'right', (input.fmtAxis ?? input.fmt)(v), 10, 'rgba(255,255,255,0.8)');
     }
     const barX = 46, barW = 34;
     const minPx = minM * pixelsPerMetre;
@@ -123,7 +128,7 @@ export const buildScene = (input: SceneInput): Scene => {
         if (nextX + widthPx > 158) return;
         poly(landmark.outline.map(q => [nextX + q[0] * widthPx, GY - heightPx + q[1] * heightPx] as Pt), '#ffffff', 0.8);
         if (landmark.id == 'person') shapes.push({ kind: 'circle', cx: nextX + widthPx * 0.5, cy: GY - heightPx + heightPx * 0.11, r: heightPx * 0.11, fill: '#ffffff', opacity: 0.8 });
-        label(nextX, Math.max(3, GY - heightPx - 13), 80, 'left', input.names[landmark.id], 10);
+        label(nextX, GY - heightPx - 13, Math.min(80, 160 - nextX), 'left', input.names[landmark.id], 10);
         nextX += widthPx + 8;
     });
 
@@ -185,5 +190,11 @@ export const buildScene = (input: SceneInput): Scene => {
     }
     const streetMid = project(AREA / 2, -STREET, 0);
     label(streetMid[0] - 38, streetMid[1] + 3, 76, 'center', input.streetText, 11);
+    // Nothing may be drawn outside the box: clamp every label into it (a label is about 1.2 x its size tall).
+    for (const l of labels) {
+        l.w = Math.min(l.w, SCENE_W - 2 * SCENE_PAD);
+        l.x = Math.min(Math.max(l.x, SCENE_PAD), SCENE_W - SCENE_PAD - l.w);
+        l.y = Math.min(Math.max(l.y, 2), SCENE_H - 2 - Math.ceil(l.size * 1.2));
+    }
     return { shapes, labels, zoomMax };
 };
